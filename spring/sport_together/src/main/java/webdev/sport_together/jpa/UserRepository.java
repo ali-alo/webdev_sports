@@ -9,5 +9,5 @@ import webdev.sport_together.model.User;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    Optional<User> findByEmail(String name);
+    Optional<User> findByEmail(String email);
 }

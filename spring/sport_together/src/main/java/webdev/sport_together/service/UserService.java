@@ -43,7 +43,7 @@ public class UserService {
             user.setWeight(request.getWeight());
             user.setFitnessLevel(request.getFitnessLevel());
             user.setPersonalGoal(request.getPersonalGoal());
-            user.setAge(request.getAge());
+
         } catch (Exception ex) {
             return GenericResult.failureGeneric(ex.getMessage());
         }

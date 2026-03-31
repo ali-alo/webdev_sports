@@ -9,8 +9,8 @@ POST {{base_address}}/register
 Content-Type: application/json
 
 {
-    "name": "Ali 2",
-    "email": "sdfsd",
+    "name": "Test",
+    "email": "sdfsd@example.com",
     "password": "123",
     "age": 16,
     "sex": "male",

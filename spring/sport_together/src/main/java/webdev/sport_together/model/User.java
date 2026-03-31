@@ -67,6 +67,7 @@ public class User {
         return password;
     }
 
+    // Is hashed, so it is okay
     public void setPassword(String password) {
         this.password = password;
     }
@@ -81,9 +82,7 @@ public class User {
         }
 
         if (age > 100) {
-            throw new Exception("Sorry, too old. Age must be below 100 y.o.");
-
-        }
+            throw new Exception(   
 
         this.age = age;
     }
@@ -93,6 +92,10 @@ public class User {
     }
 
     public void setSex(String sex) throws Exception {
+        if (sex == null) {
+            throw new Exception("Sex must be provided");
+        }
+
         sex = sex.toLowerCase();
 
         // transform for convenience of API
@@ -126,8 +129,8 @@ public class User {
     }
 
     public void setWeight(Double weight) throws Exception {
-        if (weight < 35 || weight > 250) {
-            throw new Exception("Invalid weight. Must be between 25 and 250 kg");
+        if (weight < 30 || weight > 250) {
+            throw new Exception("Invalid weight. Must be between 30 and 250 kg");
         }
         this.weight = weight;
     }
@@ -138,7 +141,7 @@ public class User {
 
     public void setFitnessLevel(String fitnessLevel) throws Exception {
         fitnessLevel = fitnessLevel.toLowerCase();
-        if (fitnessLevel != "Beginner" && fitnessLevel != "Intermediate" && fitnessLevel != "Advanced") {
+        if (fitnessLevel != "beginner" && fitnessLevel != "intermediate" && fitnessLevel != "advanced") {
             throw new Exception("Invalid fitness level. Must be either Beginner, Intermediate, or Advanced");
         }
         this.fitnessLevel = fitnessLevel;

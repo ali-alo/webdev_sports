@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Button } from "./ui/button";
+import { Button } from "../components/ui/button";
 
 const features = [
   {
