@@ -1,0 +1,24 @@
+@base_address = http://localhost:8081/api/users
+
+### GET all users
+GET {{base_address}}
+Accept: application/json
+
+### POST user (register)
+POST {{base_address}}/register
+Content-Type: application/json
+
+{
+    "name": "Ali 2",
+    "email": "sdfsd",
+    "password": "123",
+    "age": 16,
+    "sex": "male",
+    "height": 186,
+    "weight": 87,
+    "fitnessLevel": "Pro",
+    "personalGoal": "To be happy"
+}
+
+### GET user with id 1
+GET {{base_address}}/e5c09b21-ecd2-4b06-b79e
