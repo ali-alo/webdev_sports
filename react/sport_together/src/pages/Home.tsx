@@ -270,30 +270,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Stats strip */}
-      <section className="container pb-20">
-        <div className="grid gap-4 rounded-[28px] border border-border/60 bg-card p-8 shadow-sm md:grid-cols-3">
-          <div className="text-center">
-            <p className="text-3xl font-bold">10k+</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Activities logged
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold">2.4k+</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Challenges completed
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold">98%</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Users feel more motivated
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="container pb-24">
         <div className="rounded-[32px] bg-primary px-6 py-14 text-center text-white shadow-[0_20px_60px_rgba(59,130,246,0.28)] md:px-10">

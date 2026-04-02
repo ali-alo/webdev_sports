@@ -1,5 +1,6 @@
 package webdev.sport_together.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -16,6 +17,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @Column(nullable = false)
     private String password;
 
@@ -30,20 +32,15 @@ public class User {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getName() {
         return name;
     }
 
     public void setName(String name) throws Exception {
-        if (name == null || name.length() == 0) {
+        if (name == null || name.trim().isEmpty()) {
             throw new Exception("Name must be provided");
         }
-
-        this.name = name;
+        this.name = name.trim();
     }
 
     public String getEmail() {
@@ -51,11 +48,12 @@ public class User {
     }
 
     public void setEmail(String email) throws Exception {
-        if (email == null || email.length() == 0) {
+        if (email == null || email.trim().isEmpty()) {
             throw new Exception("Email must be provided");
         }
 
-        // very simple and naive email validation.
+        email = email.trim().toLowerCase();
+
         if (!email.contains("@")) {
             throw new Exception("Invalid email");
         }
@@ -67,8 +65,10 @@ public class User {
         return password;
     }
 
-    // Is hashed, so it is okay
-    public void setPassword(String password) {
+    public void setPassword(String password) throws Exception {
+        if (password == null || password.isBlank()) {
+            throw new Exception("Password must be provided");
+        }
         this.password = password;
     }
 
@@ -77,12 +77,18 @@ public class User {
     }
 
     public void setAge(Integer age) throws Exception {
+        if (age == null) {
+            this.age = null;
+            return;
+        }
+
         if (age < 10) {
-            throw new Exception("Sorry, too small. Age must be at above 10 y.o.");
+            throw new Exception("Age must be at least 10.");
         }
 
         if (age > 100) {
-            throw new Exception(   
+            throw new Exception("Age must be below 100.");
+        }
 
         this.age = age;
     }
@@ -92,22 +98,21 @@ public class User {
     }
 
     public void setSex(String sex) throws Exception {
-        if (sex == null) {
-            throw new Exception("Sex must be provided");
+        if (sex == null || sex.trim().isEmpty()) {
+            this.sex = null;
+            return;
         }
 
-        sex = sex.toLowerCase();
+        sex = sex.trim().toLowerCase();
 
-        // transform for convenience of API
-        if (sex == "male") {
+        if (sex.equals("male")) {
             sex = "m";
-        } else if (sex == "female") {
+        } else if (sex.equals("female")) {
             sex = "f";
         }
 
-
-        if (sex != "m" && sex != "f") {
-            throw new Exception("Invalid male type. Must be either male or female.");
+        if (!sex.equals("m") && !sex.equals("f")) {
+            throw new Exception("Invalid sex. Must be male/female or m/f.");
         }
 
         this.sex = sex;
@@ -118,9 +123,15 @@ public class User {
     }
 
     public void setHeight(Double height) throws Exception {
-        if (height < 40 || height > 280) {
-            throw new Exception("Invalid height. Must be between 40 and 280 cm");
+        if (height == null) {
+            this.height = null;
+            return;
         }
+
+        if (height < 40 || height > 280) {
+            throw new Exception("Invalid height. Must be between 40 and 280 cm.");
+        }
+
         this.height = height;
     }
 
@@ -129,9 +140,15 @@ public class User {
     }
 
     public void setWeight(Double weight) throws Exception {
-        if (weight < 30 || weight > 250) {
-            throw new Exception("Invalid weight. Must be between 30 and 250 kg");
+        if (weight == null) {
+            this.weight = null;
+            return;
         }
+
+        if (weight < 25 || weight > 250) {
+            throw new Exception("Invalid weight. Must be between 25 and 250 kg.");
+        }
+
         this.weight = weight;
     }
 
@@ -140,10 +157,19 @@ public class User {
     }
 
     public void setFitnessLevel(String fitnessLevel) throws Exception {
-        fitnessLevel = fitnessLevel.toLowerCase();
-        if (fitnessLevel != "beginner" && fitnessLevel != "intermediate" && fitnessLevel != "advanced") {
-            throw new Exception("Invalid fitness level. Must be either Beginner, Intermediate, or Advanced");
+        if (fitnessLevel == null || fitnessLevel.trim().isEmpty()) {
+            this.fitnessLevel = null;
+            return;
         }
+
+        fitnessLevel = fitnessLevel.trim().toLowerCase();
+
+        if (!fitnessLevel.equals("beginner")
+                && !fitnessLevel.equals("intermediate")
+                && !fitnessLevel.equals("advanced")) {
+            throw new Exception("Invalid fitness level. Must be beginner, intermediate, or advanced.");
+        }
+
         this.fitnessLevel = fitnessLevel;
     }
 
