@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Button } from "./ui/button";
+import { Button } from "../components/ui/button";
 
 const features = [
   {
@@ -267,30 +267,6 @@ export function Home() {
               </p>
             </motion.div>
           ))}
-        </div>
-      </section>
-
-      {/* Stats strip */}
-      <section className="container pb-20">
-        <div className="grid gap-4 rounded-[28px] border border-border/60 bg-card p-8 shadow-sm md:grid-cols-3">
-          <div className="text-center">
-            <p className="text-3xl font-bold">10k+</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Activities logged
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold">2.4k+</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Challenges completed
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold">98%</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Users feel more motivated
-            </p>
-          </div>
         </div>
       </section>
 

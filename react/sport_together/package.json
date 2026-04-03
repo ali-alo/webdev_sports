@@ -14,6 +14,7 @@
     "@radix-ui/react-slot": "^1.2.4",
     "@sku-lib/utils": "^1.1.1",
     "@tailwindcss/vite": "^4.2.2",
+    "axios": "^1.14.0",
     "class-variance-authority": "^0.7.1",
     "framer-motion": "^12.38.0",
     "lib-utils": "^0.0.4",
