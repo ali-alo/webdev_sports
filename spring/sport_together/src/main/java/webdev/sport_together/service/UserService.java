@@ -23,6 +23,9 @@ public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JwtService jwtService;
+
     public GenericResult<Long> registerUser(UserRegisterRequest request) {
         if (request.getEmail() == null) {
             return GenericResult.failureGeneric("Email must be provided");
@@ -61,14 +64,14 @@ public class UserService {
 
     public AuthResponse loginUser(UserLoginRequest request) {
         if (request.getEmail() == null || request.getPassword() == null) {
-            return new AuthResponse(false, "Email and password are required", null, null, null);
+            return new AuthResponse(false, "Email and password are required", null, null, null, null);
         }
 
         var email = request.getEmail().trim().toLowerCase();
         var userOptional = userRepo.findByEmail(email);
 
         if (userOptional.isEmpty()) {
-            return new AuthResponse(false, "Invalid email or password", null, null, null);
+            return new AuthResponse(false, "Invalid email or password", null, null, null, null);
         }
 
         var user = userOptional.get();
@@ -76,10 +79,12 @@ public class UserService {
         boolean passwordMatches = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!passwordMatches) {
-            return new AuthResponse(false, "Invalid email or password", null, null, null);
+            return new AuthResponse(false, "Invalid email or password", null, null, null, null);
         }
 
-        return new AuthResponse(true, "", user.getId(), user.getName(), user.getEmail());
+        String token = jwtService.generateToken(user.getId(), user.getEmail());
+
+        return new AuthResponse(true, "", user.getId(), user.getName(), user.getEmail(), token);
     }
 
     public List<User> getAllUsers() {

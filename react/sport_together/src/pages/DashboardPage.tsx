@@ -11,13 +11,14 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { clearStoredUser, getStoredUser } from "../lib/auth";
-import { getUserActivities, type ActivityItem } from "../components/Dashboard";
+import { getMyActivities, type ActivityItem } from "../components/Dashboard";
 
 type SafeUser = {
   success: boolean;
   userId: number;
   name: string;
   email: string;
+  token?: string;
 };
 
 export function DashboardPage() {
@@ -29,6 +30,7 @@ export function DashboardPage() {
     userId: 0,
     name: "",
     email: "",
+    token: "",
   };
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
@@ -41,27 +43,40 @@ export function DashboardPage() {
       return;
     }
 
+    let cancelled = false;
+
     async function loadDashboard() {
       try {
         setLoading(true);
         setLoadError("");
 
-        const response = await getUserActivities(user.userId);
-        setActivities(response.data);
+        const response = await getMyActivities();
+
+        if (!cancelled) {
+          setActivities(response.data);
+        }
       } catch (err: any) {
-        setLoadError(
-          err?.response?.data?.errorMessage ||
-            err?.message ||
-            "Could not load dashboard data"
-        );
-        setActivities([]);
+        if (!cancelled) {
+          setLoadError(
+            err?.response?.data?.errorMessage ||
+              err?.message ||
+              "Could not load dashboard data"
+          );
+          setActivities([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadDashboard();
-  }, [navigate, storedUser, user.userId]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   function handleLogout() {
     clearStoredUser();
@@ -81,9 +96,7 @@ export function DashboardPage() {
       0
     );
 
-    const recentGoal = user.name
-      ? "Stay consistent this month"
-      : "Run 50 km this month";
+    const recentGoal = "Run 50 km this month";
 
     const goalProgress = Math.min(
       100,
@@ -97,7 +110,7 @@ export function DashboardPage() {
       goalProgress,
       recentGoal,
     };
-  }, [activities, user.name]);
+  }, [activities]);
 
   const recentActivities = useMemo(() => {
     return [...activities]

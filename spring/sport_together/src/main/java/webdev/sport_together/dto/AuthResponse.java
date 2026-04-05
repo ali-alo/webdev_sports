@@ -6,13 +6,15 @@ public class AuthResponse {
     private Long userId;
     private String name;
     private String email;
+    private String token;
 
-    public AuthResponse(boolean success, String errorMessage, Long userId, String name, String email) {
+    public AuthResponse(boolean success, String errorMessage, Long userId, String name, String email, String token) {
         this.success = success;
         this.errorMessage = errorMessage;
         this.userId = userId;
         this.name = name;
         this.email = email;
+        this.token = token;
     }
 
     public boolean isSuccess() {
@@ -33,5 +35,9 @@ public class AuthResponse {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getToken() {
+        return token;
     }
 }
