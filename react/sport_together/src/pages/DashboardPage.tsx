@@ -21,6 +21,11 @@ import {
 import DashboardLayout from "../components/DashboardLayout";
 import { DashboardLayoutSkeleton } from "../components/DashboardLayoutSkeleton";
 import { Button } from "../components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "../components/ui/card";
+import { PageShell } from "../components/ui/page-shell";
+import { SectionHeader } from "../components/ui/section-header";
+import { StatCard } from "../components/ui/stat-card";
+import { Badge } from "../components/ui/badge";
 import { clearStoredUser } from "../lib/auth";
 import { getMyActivities, type ActivityItem } from "../components/Dashboard";
 
@@ -43,10 +48,7 @@ function formatDuration(mins: number) {
 }
 
 function getWeeklyChartData(activities: ActivityItem[]) {
-  const buckets: Record<
-    string,
-    { week: string; distance: number; calories: number }
-  > = {};
+  const buckets: Record<string, { week: string; distance: number; calories: number }> = {};
 
   activities.forEach((activity) => {
     const date = activity.activityDate ? new Date(activity.activityDate) : new Date();
@@ -181,37 +183,6 @@ export function DashboardPage() {
       .slice(0, 5);
   }, [activities]);
 
-  const statCards = [
-    {
-      label: "Total Sessions",
-      value: stats.totalSessions,
-      icon: Activity,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
-    },
-    {
-      label: "Total Distance",
-      value: `${Number(stats.totalDistance).toFixed(1)} km`,
-      icon: Route,
-      color: "text-green-600",
-      bg: "bg-green-50",
-    },
-    {
-      label: "Total Calories",
-      value: `${Math.round(Number(stats.totalCalories))} kcal`,
-      icon: Flame,
-      color: "text-orange-600",
-      bg: "bg-orange-50",
-    },
-    {
-      label: "Total Duration",
-      value: formatDuration(Number(stats.totalDuration)),
-      icon: Timer,
-      color: "text-purple-600",
-      bg: "bg-purple-50",
-    },
-  ];
-
   if (!user) return null;
 
   if (loading) {
@@ -220,22 +191,20 @@ export function DashboardPage() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-5xl space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Welcome back, {user.name?.split(" ")[0] ?? "Athlete"} 👋
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Here&apos;s your fitness overview
-            </p>
-          </div>
-
-          <Button onClick={() => navigate("/activities/new")} className="gap-2 shadow-sm">
-            <Plus className="h-4 w-4" />
-            Log Activity
-          </Button>
-        </div>
+      <PageShell>
+        <SectionHeader
+          title={`Welcome back, ${user.name?.split(" ")[0] ?? "Athlete"} 👋`}
+          description="Here's your fitness overview"
+          action={
+            <Button
+              onClick={() => navigate("/activities/new")}
+              className="gap-2 shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              Log Activity
+            </Button>
+          }
+        />
 
         {loadError && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
@@ -244,126 +213,140 @@ export function DashboardPage() {
         )}
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {statCards.map((card) => (
-            <div
-              key={card.label}
-              className="rounded-xl border border-border/60 bg-card p-5 shadow-sm"
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {card.label}
-                </span>
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.bg}`}
-                >
-                  <card.icon className={`h-4 w-4 ${card.color}`} />
+          <StatCard
+            label="Total Sessions"
+            value={stats.totalSessions}
+            icon={Activity}
+            iconClassName="text-blue-600"
+            iconBgClassName="bg-blue-50"
+          />
+          <StatCard
+            label="Total Distance"
+            value={`${Number(stats.totalDistance).toFixed(1)} km`}
+            icon={Route}
+            iconClassName="text-green-600"
+            iconBgClassName="bg-green-50"
+          />
+          <StatCard
+            label="Total Calories"
+            value={`${Math.round(Number(stats.totalCalories))} kcal`}
+            icon={Flame}
+            iconClassName="text-orange-600"
+            iconBgClassName="bg-orange-50"
+          />
+          <StatCard
+            label="Total Duration"
+            value={formatDuration(Number(stats.totalDuration))}
+            icon={Timer}
+            iconClassName="text-purple-600"
+            iconBgClassName="bg-purple-50"
+          />
+        </div>
+
+        <Card>
+          <CardContent className="p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Weekly Progress (Last 4 Weeks)</h2>
+
+              <div className="overflow-hidden rounded-lg border border-border">
+                <div className="flex">
+                  <button
+                    type="button"
+                    onClick={() => setChartMetric("distance")}
+                    className={`px-3 py-1.5 text-xs ${
+                      chartMetric === "distance"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground"
+                    }`}
+                  >
+                    Distance
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartMetric("calories")}
+                    className={`px-3 py-1.5 text-xs ${
+                      chartMetric === "calories"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground"
+                    }`}
+                  >
+                    Calories
+                  </button>
                 </div>
               </div>
-              <p className="text-2xl font-bold tracking-tight">{card.value}</p>
             </div>
-          ))}
-        </div>
 
-        <div className="rounded-xl border border-border/60 bg-card p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Weekly Progress (Last 4 Weeks)</h2>
+            {weeklyData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={weeklyData}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--color-border)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="week"
+                    stroke="var(--color-muted-foreground)"
+                    style={{ fontSize: "12px" }}
+                    tickFormatter={(d) =>
+                      new Date(d).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    }
+                  />
+                  <YAxis
+                    stroke="var(--color-muted-foreground)"
+                    style={{ fontSize: "12px" }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--color-background)",
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "8px",
+                    }}
+                    labelStyle={{ color: "var(--color-foreground)" }}
+                    formatter={(value) => {
+                      const numericValue =
+                        typeof value === "number" ? value : Number(value ?? 0);
 
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div className="flex">
-                <button
-                  type="button"
-                  onClick={() => setChartMetric("distance")}
-                  className={`px-3 py-1.5 text-xs ${
-                    chartMetric === "distance"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground"
-                  }`}
-                >
-                  Distance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartMetric("calories")}
-                  className={`px-3 py-1.5 text-xs ${
-                    chartMetric === "calories"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground"
-                  }`}
-                >
-                  Calories
-                </button>
+                      return [
+                        chartMetric === "distance"
+                          ? `${numericValue.toFixed(1)} km`
+                          : `${Math.round(numericValue)} kcal`,
+                        chartMetric === "distance" ? "Distance" : "Calories",
+                      ];
+                    }}
+                  />
+                  <Bar
+                    dataKey={chartMetric}
+                    fill={chartMetric === "distance" ? "#3B82F6" : "#F59E0B"}
+                    radius={[8, 8, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="rounded-xl bg-secondary p-8 text-center text-sm text-muted-foreground">
+                No chart data yet. Add activities to see weekly progress.
               </div>
-            </div>
-          </div>
-
-          {weeklyData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={weeklyData}>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="var(--color-border)"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="week"
-                  stroke="var(--color-muted-foreground)"
-                  style={{ fontSize: "12px" }}
-                  tickFormatter={(d) =>
-                    new Date(d).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  }
-                />
-                <YAxis
-                  stroke="var(--color-muted-foreground)"
-                  style={{ fontSize: "12px" }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--color-background)",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: "8px",
-                  }}
-                  labelStyle={{ color: "var(--color-foreground)" }}
-                  formatter={(value) => {
-                    const numericValue =
-                      typeof value === "number" ? value : Number(value ?? 0);
-
-                    return [
-                      chartMetric === "distance"
-                        ? `${numericValue.toFixed(1)} km`
-                        : `${Math.round(numericValue)} kcal`,
-                      chartMetric === "distance" ? "Distance" : "Calories",
-                    ];
-                  }}
-                />
-                <Bar
-                  dataKey={chartMetric}
-                  fill={chartMetric === "distance" ? "#3B82F6" : "#F59E0B"}
-                  radius={[8, 8, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="rounded-xl bg-secondary p-8 text-center text-sm text-muted-foreground">
-              No chart data yet. Add activities to see weekly progress.
-            </div>
-          )}
-        </div>
+            )}
+          </CardContent>
+        </Card>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-border/60 bg-card shadow-sm">
-            <div className="flex items-center justify-between border-b border-border/40 px-5 py-4">
-              <h2 className="text-sm font-semibold">Recent Activities</h2>
-              <button
-                type="button"
-                onClick={() => navigate("/activities")}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                View all
-              </button>
-            </div>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Recent Activities</CardTitle>
+                <button
+                  type="button"
+                  onClick={() => navigate("/activities")}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+            </CardHeader>
 
             <div className="divide-y divide-border/40">
               {recentActivities.length === 0 ? (
@@ -408,19 +391,21 @@ export function DashboardPage() {
                 ))
               )}
             </div>
-          </div>
+          </Card>
 
-          <div className="rounded-xl border border-border/60 bg-card shadow-sm">
-            <div className="flex items-center justify-between border-b border-border/40 px-5 py-4">
-              <h2 className="text-sm font-semibold">Active Challenges</h2>
-              <button
-                type="button"
-                onClick={() => navigate("/challenges")}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                View all
-              </button>
-            </div>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Active Challenges</CardTitle>
+                <button
+                  type="button"
+                  onClick={() => navigate("/challenges")}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+            </CardHeader>
 
             <div className="divide-y divide-border/40">
               {[{ id: 1, title: "Monthly Running Challenge", endDate: new Date(), metric: "distance" }].map(
@@ -440,16 +425,16 @@ export function DashboardPage() {
                       </p>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium capitalize text-muted-foreground">
+                    <Badge variant="secondary" className="capitalize">
                       {c.metric}
-                    </span>
+                    </Badge>
                   </div>
                 )
               )}
             </div>
-          </div>
+          </Card>
         </div>
-      </div>
+      </PageShell>
     </DashboardLayout>
   );
 }
