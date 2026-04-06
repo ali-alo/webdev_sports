@@ -1,20 +1,81 @@
-import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../components/ui/button";
+import { useNavigate } from "react-router-dom";
 import {
-  Zap,
-  LogOut,
   Activity,
   Flame,
+  Plus,
+  Route,
+  Timer,
   Trophy,
-  Target,
-  ArrowLeft,
 } from "lucide-react";
-import { clearStoredUser, getStoredUser } from "../lib/auth";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+
+import DashboardLayout from "../components/DashboardLayout";
+import { DashboardLayoutSkeleton } from "../components/DashboardLayoutSkeleton";
+import { Button } from "../components/ui/button";
+import { clearStoredUser } from "../lib/auth";
 import { getMyActivities, type ActivityItem } from "../components/Dashboard";
 
-type SafeUser = {
+const SPORT_COLORS: Record<string, string> = {
+  running: "bg-blue-100 text-blue-700",
+  cycling: "bg-green-100 text-green-700",
+  swimming: "bg-cyan-100 text-cyan-700",
+  walking: "bg-amber-100 text-amber-700",
+  yoga: "bg-purple-100 text-purple-700",
+  strength: "bg-orange-100 text-orange-700",
+};
+
+function sportColor(type: string) {
+  return SPORT_COLORS[type.toLowerCase()] ?? "bg-gray-100 text-gray-700";
+}
+
+function formatDuration(mins: number) {
+  if (mins < 60) return `${mins}m`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+
+function getWeeklyChartData(activities: ActivityItem[]) {
+  const buckets: Record<
+    string,
+    { week: string; distance: number; calories: number }
+  > = {};
+
+  activities.forEach((activity) => {
+    const date = activity.activityDate ? new Date(activity.activityDate) : new Date();
+
+    const weekStart = new Date(date);
+    weekStart.setDate(date.getDate() - date.getDay());
+
+    const weekKey = weekStart.toISOString().slice(0, 10);
+
+    if (!buckets[weekKey]) {
+      buckets[weekKey] = {
+        week: weekKey,
+        distance: 0,
+        calories: 0,
+      };
+    }
+
+    buckets[weekKey].distance += activity.distance ?? 0;
+    buckets[weekKey].calories += activity.calories ?? 0;
+  });
+
+  return Object.values(buckets)
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .slice(-4);
+}
+
+type StoredUser = {
   success: boolean;
+  errorMessage?: string;
   userId: number;
   name: string;
   email: string;
@@ -24,21 +85,28 @@ type SafeUser = {
 export function DashboardPage() {
   const navigate = useNavigate();
 
-  const storedUser = getStoredUser();
-  const user: SafeUser = storedUser ?? {
-    success: false,
-    userId: 0,
-    name: "",
-    email: "",
-    token: "",
-  };
+  const storedUserRaw = localStorage.getItem("user");
+
+  const user = useMemo<StoredUser | null>(() => {
+    if (!storedUserRaw) return null;
+
+    try {
+      return JSON.parse(storedUserRaw) as StoredUser;
+    } catch {
+      return null;
+    }
+  }, [storedUserRaw]);
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [chartMetric, setChartMetric] = useState<"distance" | "calories">(
+    "distance"
+  );
 
   useEffect(() => {
-    if (!storedUser) {
+    if (!user) {
+      clearStoredUser();
       navigate("/login", { replace: true });
       return;
     }
@@ -76,41 +144,32 @@ export function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
-
-  function handleLogout() {
-    clearStoredUser();
-    navigate("/login");
-  }
+  }, [navigate, storedUserRaw, user]);
 
   const stats = useMemo(() => {
-    const workouts = activities.length;
-
-    const totalCalories = activities.reduce(
-      (sum, item) => sum + (item.calories ?? 0),
-      0
-    );
-
+    const totalSessions = activities.length;
     const totalDistance = activities.reduce(
       (sum, item) => sum + (item.distance ?? 0),
       0
     );
-
-    const recentGoal = "Run 50 km this month";
-
-    const goalProgress = Math.min(
-      100,
-      totalDistance > 0 ? Math.round((totalDistance / 50) * 100) : 0
+    const totalCalories = activities.reduce(
+      (sum, item) => sum + (item.calories ?? 0),
+      0
+    );
+    const totalDuration = activities.reduce(
+      (sum, item) => sum + (item.duration ?? 0),
+      0
     );
 
     return {
-      workouts,
-      totalCalories,
+      totalSessions,
       totalDistance,
-      goalProgress,
-      recentGoal,
+      totalCalories,
+      totalDuration,
     };
   }, [activities]);
+
+  const weeklyData = useMemo(() => getWeeklyChartData(activities), [activities]);
 
   const recentActivities = useMemo(() => {
     return [...activities]
@@ -119,189 +178,278 @@ export function DashboardPage() {
         const db = b.activityDate ? new Date(b.activityDate).getTime() : 0;
         return db - da;
       })
-      .slice(0, 3);
+      .slice(0, 5);
   }, [activities]);
 
-  if (!storedUser) {
-    return null;
+  const statCards = [
+    {
+      label: "Total Sessions",
+      value: stats.totalSessions,
+      icon: Activity,
+      color: "text-blue-600",
+      bg: "bg-blue-50",
+    },
+    {
+      label: "Total Distance",
+      value: `${Number(stats.totalDistance).toFixed(1)} km`,
+      icon: Route,
+      color: "text-green-600",
+      bg: "bg-green-50",
+    },
+    {
+      label: "Total Calories",
+      value: `${Math.round(Number(stats.totalCalories))} kcal`,
+      icon: Flame,
+      color: "text-orange-600",
+      bg: "bg-orange-50",
+    },
+    {
+      label: "Total Duration",
+      value: formatDuration(Number(stats.totalDuration)),
+      icon: Timer,
+      color: "text-purple-600",
+      bg: "bg-purple-50",
+    },
+  ];
+
+  if (!user) return null;
+
+  if (loading) {
+    return <DashboardLayoutSkeleton />;
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute left-[10%] top-[-80px] h-[260px] w-[260px] rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute bottom-[-80px] right-[8%] h-[240px] w-[240px] rounded-full bg-emerald-400/10 blur-3xl" />
-      </div>
-
-      <header className="border-b border-border/60 bg-card/80 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-sm">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Sport Together</p>
-              <h1 className="text-base font-semibold">Dashboard</h1>
-            </div>
+    <DashboardLayout>
+      <div className="mx-auto max-w-5xl space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Welcome back, {user.name?.split(" ")[0] ?? "Athlete"} 👋
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Here&apos;s your fitness overview
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Home
-            </Link>
-
-            <Button
-              variant="outline"
-              className="rounded-2xl"
-              onClick={handleLogout}
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container py-10">
-        <div className="mb-8">
-          <p className="text-sm text-muted-foreground">Welcome back</p>
-          <h2 className="text-3xl font-bold tracking-tight">
-            {user.name || "Athlete"} 👋
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            Here is your activity overview and fitness progress.
-          </p>
+          <Button onClick={() => navigate("/activities/new")} className="gap-2 shadow-sm">
+            <Plus className="h-4 w-4" />
+            Log Activity
+          </Button>
         </div>
 
-        {loading && (
-          <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4 text-sm text-muted-foreground">
-            Loading dashboard data...
-          </div>
-        )}
-
-        {!loading && loadError && (
-          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+        {loadError && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
             {loadError}
           </div>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <Activity className="h-5 w-5" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {statCards.map((card) => (
+            <div
+              key={card.label}
+              className="rounded-xl border border-border/60 bg-card p-5 shadow-sm"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {card.label}
+                </span>
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.bg}`}
+                >
+                  <card.icon className={`h-4 w-4 ${card.color}`} />
+                </div>
+              </div>
+              <p className="text-2xl font-bold tracking-tight">{card.value}</p>
             </div>
-            <p className="text-sm text-muted-foreground">Workouts</p>
-            <p className="mt-2 text-3xl font-bold">{stats.workouts}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Logged activities
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-              <Flame className="h-5 w-5" />
-            </div>
-            <p className="text-sm text-muted-foreground">Calories burned</p>
-            <p className="mt-2 text-3xl font-bold">{stats.totalCalories}</p>
-            <p className="mt-1 text-sm text-muted-foreground">All activities</p>
-          </div>
-
-          <div className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-              <Trophy className="h-5 w-5" />
-            </div>
-            <p className="text-sm text-muted-foreground">Distance</p>
-            <p className="mt-2 text-3xl font-bold">
-              {stats.totalDistance.toFixed(1)} km
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">Total tracked</p>
-          </div>
-
-          <div className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-green-50 text-green-600">
-              <Target className="h-5 w-5" />
-            </div>
-            <p className="text-sm text-muted-foreground">Goal progress</p>
-            <p className="mt-2 text-3xl font-bold">{stats.goalProgress}%</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {stats.recentGoal}
-            </p>
-          </div>
+          ))}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-          <section className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-semibold">Recent activity</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              A quick look at your latest sessions.
-            </p>
+        <div className="rounded-xl border border-border/60 bg-card p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Weekly Progress (Last 4 Weeks)</h2>
 
-            <div className="mt-6 space-y-4">
-              {recentActivities.length > 0 ? (
-                recentActivities.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-2xl bg-secondary p-4"
+            <div className="overflow-hidden rounded-lg border border-border">
+              <div className="flex">
+                <button
+                  type="button"
+                  onClick={() => setChartMetric("distance")}
+                  className={`px-3 py-1.5 text-xs ${
+                    chartMetric === "distance"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background text-muted-foreground"
+                  }`}
+                >
+                  Distance
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartMetric("calories")}
+                  className={`px-3 py-1.5 text-xs ${
+                    chartMetric === "calories"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background text-muted-foreground"
+                  }`}
+                >
+                  Calories
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {weeklyData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={weeklyData}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-border)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="week"
+                  stroke="var(--color-muted-foreground)"
+                  style={{ fontSize: "12px" }}
+                  tickFormatter={(d) =>
+                    new Date(d).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })
+                  }
+                />
+                <YAxis
+                  stroke="var(--color-muted-foreground)"
+                  style={{ fontSize: "12px" }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--color-background)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                  }}
+                  labelStyle={{ color: "var(--color-foreground)" }}
+                  formatter={(value) => {
+                    const numericValue =
+                      typeof value === "number" ? value : Number(value ?? 0);
+
+                    return [
+                      chartMetric === "distance"
+                        ? `${numericValue.toFixed(1)} km`
+                        : `${Math.round(numericValue)} kcal`,
+                      chartMetric === "distance" ? "Distance" : "Calories",
+                    ];
+                  }}
+                />
+                <Bar
+                  dataKey={chartMetric}
+                  fill={chartMetric === "distance" ? "#3B82F6" : "#F59E0B"}
+                  radius={[8, 8, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="rounded-xl bg-secondary p-8 text-center text-sm text-muted-foreground">
+              No chart data yet. Add activities to see weekly progress.
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-border/60 bg-card shadow-sm">
+            <div className="flex items-center justify-between border-b border-border/40 px-5 py-4">
+              <h2 className="text-sm font-semibold">Recent Activities</h2>
+              <button
+                type="button"
+                onClick={() => navigate("/activities")}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                View all
+              </button>
+            </div>
+
+            <div className="divide-y divide-border/40">
+              {recentActivities.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <Activity className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">No activities yet</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/activities/new")}
+                    className="mt-1 text-xs font-medium text-primary hover:underline"
                   >
-                    <div>
-                      <p className="font-medium">{item.sportType}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.distance ? `${item.distance} km • ` : ""}
-                        {item.duration} min
+                    Log your first one
+                  </button>
+                </div>
+              ) : (
+                recentActivities.map((act) => (
+                  <div key={act.id} className="flex items-center gap-3 px-5 py-3.5">
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${sportColor(
+                        act.sportType
+                      )}`}
+                    >
+                      <Activity className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium capitalize">
+                        {act.sportType}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDuration(act.duration)}
+                        {act.distance ? ` · ${act.distance} km` : ""}
+                        {" · "}
+                        {act.activityDate
+                          ? new Date(act.activityDate).toLocaleDateString()
+                          : "Recent"}
                       </p>
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {item.activityDate
-                        ? new Date(item.activityDate).toLocaleDateString()
-                        : "Recent"}
+                    <span className="shrink-0 text-xs font-medium text-orange-600">
+                      {Math.round(act.calories ?? 0)} kcal
                     </span>
                   </div>
                 ))
-              ) : (
-                <div className="rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
-                  No activities yet. Add your first workout to see it here.
-                </div>
               )}
             </div>
-          </section>
+          </div>
 
-          <section className="rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-semibold">Current challenge</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Mock preview until challenge backend is connected
-            </p>
-
-            <div className="mt-6 space-y-4">
-              {[
-                { name: "Emma", score: "68 km", width: "100%" },
-                {
-                  name: "You",
-                  score: `${stats.totalDistance.toFixed(1)} km`,
-                  width: "88%",
-                },
-                { name: "Lucas", score: "54 km", width: "78%" },
-              ].map((item) => (
-                <div key={item.name}>
-                  <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="font-medium">{item.name}</span>
-                    <span className="text-muted-foreground">{item.score}</span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-secondary">
-                    <div
-                      className="h-2.5 rounded-full bg-primary"
-                      style={{ width: item.width }}
-                    />
-                  </div>
-                </div>
-              ))}
+          <div className="rounded-xl border border-border/60 bg-card shadow-sm">
+            <div className="flex items-center justify-between border-b border-border/40 px-5 py-4">
+              <h2 className="text-sm font-semibold">Active Challenges</h2>
+              <button
+                type="button"
+                onClick={() => navigate("/challenges")}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                View all
+              </button>
             </div>
-          </section>
+
+            <div className="divide-y divide-border/40">
+              {[{ id: 1, title: "Monthly Running Challenge", endDate: new Date(), metric: "distance" }].map(
+                (c) => (
+                  <div
+                    key={c.id}
+                    className="flex cursor-pointer items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
+                    onClick={() => navigate(`/challenges/${c.id}`)}
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50">
+                      <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{c.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Ends {new Date(c.endDate).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium capitalize text-muted-foreground">
+                      {c.metric}
+                    </span>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
