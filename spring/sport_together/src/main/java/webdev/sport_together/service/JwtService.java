@@ -2,29 +2,36 @@ package webdev.sport_together.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Service
 public class JwtService {
+    @Value("${jwt.secret}")
+    private String secret;
+
+    @Value("${jwt.expiration-in-seconds}")
+    private long expirationInSeconds;
 
     private SecretKey key;
 
-    private final String secret = "sport-together-super-secret-key-should-be-long-enough-123456";
-
     @PostConstruct
     public void init() {
-        key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        System.out.println(secret);
+        byte[] keyBytes = Decoders.BASE64.decode(secret);
+        key = Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String generateToken(Long userId, String email) {
         long now = System.currentTimeMillis();
-        long expiry = now + 1000L * 60 * 60 * 24; // 24h
+        long expiry = now + 1000 * expirationInSeconds;
 
         return Jwts.builder()
                 .subject(email)
@@ -48,10 +55,8 @@ public class JwtService {
     }
 
     public Long extractUserId(String token) {
-        Object userId = extractClaims(token).get("userId");
-        if (userId instanceof Integer i) return i.longValue();
-        if (userId instanceof Long l) return l;
-        return Long.parseLong(userId.toString());
+        return extractClaims(token)
+                .get("userId", Long.class);
     }
 
     public boolean isTokenValid(String token) {

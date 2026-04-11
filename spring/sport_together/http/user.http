@@ -1,8 +1,10 @@
 @base_address = http://localhost:8081/api/users
-
+@token = TOKEN_GOES_HERE
 ### GET all users
 GET {{base_address}}
 Accept: application/json
+Authorization: Bearer {{token}}
+
 
 ### POST user (register)
 POST {{base_address}}/register
@@ -20,5 +22,11 @@ Content-Type: application/json
     "personalGoal": "To be happy"
 }
 
-### GET user with id 1
-GET {{base_address}}/e5c09b21-ecd2-4b06-b79e
+### Login
+POST {{base_address}}/login
+Content-Type: application/json
+
+{
+    "email": "john3@gmail.com",
+    "password": "123"
+}
