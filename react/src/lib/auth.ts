@@ -3,6 +3,7 @@ export type StoredUser = {
   userId: number;
   name: string;
   email: string;
+  token?: string;
 };
 
 export function getStoredUser(): StoredUser | null {
@@ -18,4 +19,9 @@ export function getStoredUser(): StoredUser | null {
 
 export function clearStoredUser() {
   localStorage.removeItem("user");
+}
+
+export function setStoredUser(user: StoredUser) {
+  localStorage.setItem("user", JSON.stringify(user));
+  window.dispatchEvent(new Event("auth-changed"));
 }

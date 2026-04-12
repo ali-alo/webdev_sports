@@ -6,10 +6,14 @@ import {
   ArrowRight,
   Flame,
   BarChart3,
+  LogOut,
+  LayoutDashboard,
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "../components/ui/button";
+import { clearStoredUser, getStoredUser, type StoredUser } from "../lib/auth";
 
 const features = [
   {
@@ -64,15 +68,46 @@ const fadeUp: Variants = {
 };
 
 export function Home() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<StoredUser | null>(getStoredUser());
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const nextUser = getStoredUser();
+      setUser(nextUser);
+
+      if (nextUser?.token) {
+        navigate("/dashboard", { replace: true });
+      }
+    };
+
+    syncAuth();
+
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("auth-changed", syncAuth as EventListener);
+
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("auth-changed", syncAuth as EventListener);
+    };
+  }, [navigate]);
+
+  const isLoggedIn = useMemo(() => !!user?.token, [user]);
+
+  function handleLogout() {
+    clearStoredUser();
+    setUser(null);
+    window.dispatchEvent(new Event("auth-changed"));
+    navigate("/", { replace: true });
+  }
+
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
-      {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute left-1/2 top-[-120px] h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
         <div className="absolute right-[10%] top-[420px] h-[240px] w-[240px] rounded-full bg-emerald-400/10 blur-3xl" />
       </div>
 
-      {/* Nav */}
       <nav className="sticky top-0 z-50 border-b border-border/60 bg-card/75 backdrop-blur-xl">
         <div className="container flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
@@ -83,18 +118,39 @@ export function Home() {
           </Link>
 
           <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" className="rounded-xl">
-              <Link to="/login">Sign in</Link>
-            </Button>
+            {!isLoggedIn ? (
+              <>
+                <Button asChild variant="ghost" className="rounded-xl">
+                  <Link to="/login">Sign in</Link>
+                </Button>
 
-            <Button asChild className="rounded-xl shadow-md">
-              <Link to="/register">Get started</Link>
-            </Button>
+                <Button asChild className="rounded-xl shadow-md">
+                  <Link to="/register">Get started</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="ghost" className="rounded-xl">
+                  <Link to="/dashboard">
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    Dashboard
+                  </Link>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="rounded-xl"
+                  onClick={handleLogout}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign out
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
       <section className="container pt-20 pb-20 md:pt-28 md:pb-28">
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div className="text-center lg:text-left">
@@ -140,29 +196,54 @@ export function Home() {
               transition={{ delay: 0.3 }}
               className="flex flex-col items-center gap-3 sm:flex-row lg:items-start"
             >
-              <Button
-                asChild
-                size="lg"
-                className="rounded-2xl px-8 shadow-lg transition-transform hover:scale-[1.02]"
-              >
-                <Link to="/register">
-                  Get started free
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
+              {!isLoggedIn ? (
+                <>
+                  <Button
+                    asChild
+                    size="lg"
+                    className="rounded-2xl px-8 shadow-lg transition-transform hover:scale-[1.02]"
+                  >
+                    <Link to="/register">
+                      Get started free
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
 
-              <Button
-                asChild
-                variant="secondary"
-                size="lg"
-                className="rounded-2xl px-8"
-              >
-                <Link to="/login">Sign in</Link>
-              </Button>
+                  <Button
+                    asChild
+                    variant="secondary"
+                    size="lg"
+                    className="rounded-2xl px-8"
+                  >
+                    <Link to="/login">Sign in</Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    asChild
+                    size="lg"
+                    className="rounded-2xl px-8 shadow-lg transition-transform hover:scale-[1.02]"
+                  >
+                    <Link to="/dashboard">
+                      Go to dashboard
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="rounded-2xl px-8"
+                    onClick={handleLogout}
+                  >
+                    Sign out
+                  </Button>
+                </>
+              )}
             </motion.div>
           </div>
 
-          {/* Hero mockup */}
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -234,7 +315,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Feature cards */}
       <section className="container pb-20 md:pb-28">
         <div className="mb-10 text-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
@@ -270,7 +350,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* CTA */}
       <section className="container pb-24">
         <div className="rounded-[32px] bg-primary px-6 py-14 text-center text-white shadow-[0_20px_60px_rgba(59,130,246,0.28)] md:px-10">
           <h2 className="mb-3 text-3xl font-bold md:text-4xl">
@@ -282,44 +361,87 @@ export function Home() {
           </p>
 
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button
-              asChild
-              variant="secondary"
-              size="lg"
-              className="rounded-2xl px-8"
-            >
-              <Link to="/register">Create account</Link>
-            </Button>
+            {!isLoggedIn ? (
+              <>
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="lg"
+                  className="rounded-2xl px-8"
+                >
+                  <Link to="/register">Create account</Link>
+                </Button>
 
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="rounded-2xl border-white/30 bg-white/10 px-8 text-white hover:bg-white/20"
-            >
-              <Link to="/login">Sign in</Link>
-            </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="rounded-2xl border-white/30 bg-white/10 px-8 text-white hover:bg-white/20"
+                >
+                  <Link to="/login">Sign in</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="lg"
+                  className="rounded-2xl px-8"
+                >
+                  <Link to="/dashboard">Go to dashboard</Link>
+                </Button>
+
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-2xl border-white/30 bg-white/10 px-8 text-white hover:bg-white/20"
+                  onClick={handleLogout}
+                >
+                  Sign out
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t border-border/60 py-8">
         <div className="container flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground md:flex-row">
           <p>© {new Date().getFullYear()} Sport Together</p>
           <div className="flex items-center gap-5">
-            <Link
-              to="/login"
-              className="transition-colors hover:text-foreground"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="transition-colors hover:text-foreground"
-            >
-              Register
-            </Link>
+            {!isLoggedIn ? (
+              <>
+                <Link
+                  to="/login"
+                  className="transition-colors hover:text-foreground"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="transition-colors hover:text-foreground"
+                >
+                  Register
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="transition-colors hover:text-foreground"
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="transition-colors hover:text-foreground"
+                >
+                  Sign out
+                </button>
+              </>
+            )}
           </div>
         </div>
       </footer>

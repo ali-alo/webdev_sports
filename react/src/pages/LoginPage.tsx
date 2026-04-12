@@ -24,7 +24,8 @@ export function LoginPage() {
 
       if (response.data.success) {
         localStorage.setItem("user", JSON.stringify(response.data));
-        navigate("/dashboard");
+        window.dispatchEvent(new Event("auth-changed"));
+        navigate("/dashboard", { replace: true });
       }
     } catch (err: any) {
       setError(err?.response?.data?.errorMessage || "Login failed");
