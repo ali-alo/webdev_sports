@@ -201,13 +201,6 @@ export default function DashboardLayout({
                 {activeMenuItem?.label || "Dashboard"}
               </span>
             </div>
-
-            <Link
-              to="/"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Home
-            </Link>
           </header>
 
           <main className="flex-1 p-4 md:p-6">{children}</main>
