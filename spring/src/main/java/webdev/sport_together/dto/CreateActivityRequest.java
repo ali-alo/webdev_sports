@@ -1,10 +1,13 @@
 package webdev.sport_together.dto;
 
+import java.time.LocalDateTime;
+
 public class CreateActivityRequest {
     private String sportType;
     private Integer duration;
     private Double distance;
     private String notes;
+    private LocalDateTime date;
 
     public String getSportType() {
         return sportType;
@@ -36,5 +39,13 @@ public class CreateActivityRequest {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public LocalDateTime getDate() {
+        return date;
+    }
+
+    public void setDate(LocalDateTime date) {
+        this.date = date;
     }
 }

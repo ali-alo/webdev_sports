@@ -2,7 +2,11 @@ package webdev.sport_together.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
+import java.util.*;
+import java.util.stream.*;
 
 @Entity
 @Table(name = "activities")
@@ -19,6 +23,12 @@ public class Activity {
     private String notes;
     private LocalDateTime activityDate;
 
+    private final Set<String> SPORT_TYPES = Stream.of("running",
+            "cycling", "swimming", "walking", "skiing", "snowboarding", "skating", "jogging")
+            .collect(Collectors.toCollection(HashSet::new));
+
+    private final LocalDate MIN_DATE = LocalDate.of(2020, Month.JANUARY, 1);
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -31,7 +41,17 @@ public class Activity {
         return sportType;
     }
 
-    public void setSportType(String sportType) {
+    // Running, Cycling, Swimming, Walking, Skiing, Skating, Snowboarding, Jogging
+    public void setSportType(String sportType) throws Exception {
+        if (sportType == null) {
+            throw new Exception("SportType is required");
+        }
+
+        sportType = sportType.trim().toLowerCase();
+        if (!SPORT_TYPES.contains(sportType)) {
+            throw new Exception("Invalid sport type");
+        }
+
         this.sportType = sportType;
     }
 
@@ -39,7 +59,16 @@ public class Activity {
         return duration;
     }
 
-    public void setDuration(Integer duration) {
+    // duration is in minutes
+    public void setDuration(Integer duration) throws Exception {
+        if (duration == null) {
+            throw new Exception("Duration is required");
+        }
+
+        if (duration < 1 || duration > 1000) {
+            throw new Exception("Duration must be between 1 and 1000 minutes");
+        }
+
         this.duration = duration;
     }
 
@@ -47,7 +76,16 @@ public class Activity {
         return distance;
     }
 
-    public void setDistance(Double distance) {
+    // distance is in meters
+    public void setDistance(Double distance) throws Exception {
+        if (distance == null) {
+            throw new Exception("Distance is required");
+        }
+
+        if (distance < 10 || distance > (1_000_000)) {
+            throw new Exception("Distance must be between 10 and 1 000 000 meters (1000km).");
+        }
+
         this.distance = distance;
     }
 
@@ -55,15 +93,34 @@ public class Activity {
         return calories;
     }
 
-    public void setCalories(Double calories) {
-        this.calories = calories;
+    public void setCalories() throws Exception {
+        if (duration == null) {
+            return;
+        }
+
+        if (sportType == null) {
+            this.calories = duration * 5.0;
+            return;
+        }
+
+        this.calories = switch (sportType) {
+            case "running" -> duration * 10.0;
+            case "cycling" -> duration * 8.0;
+            case "walking" -> duration * 4.0;
+            case "swimming" -> duration * 9.0;
+            default -> duration * 7.0;
+        };
     }
 
     public String getNotes() {
         return notes;
     }
 
-    public void setNotes(String notes) {
+    public void setNotes(String notes) throws Exception {
+        if (notes != null && notes.length() > 1000) {
+            throw new Exception("Notes length must be shorter than 1000 characters");
+        }
+
         this.notes = notes;
     }
 
@@ -71,7 +128,19 @@ public class Activity {
         return activityDate;
     }
 
-    public void setActivityDate(LocalDateTime activityDate) {
+    public void setActivityDate(LocalDateTime activityDate) throws Exception {
+        if (activityDate == null) {
+            throw new Exception("Activity date is required");
+        }
+
+        LocalDate date = activityDate.toLocalDate();
+        LocalDate today = LocalDate.now();
+
+        if (date.isBefore(MIN_DATE) || date.isAfter(today)) {
+            throw new Exception(
+                    "Activity date must be between " + MIN_DATE + " and today");
+        }
+
         this.activityDate = activityDate;
     }
 
@@ -79,7 +148,11 @@ public class Activity {
         return user;
     }
 
-    public void setUser(User user) {
+    public void setUser(User user) throws Exception {
+        if (user == null) {
+            throw new Exception("Failed to set User for the Activity");
+        }
+
         this.user = user;
     }
 }

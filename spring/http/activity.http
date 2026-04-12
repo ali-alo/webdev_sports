@@ -1,0 +1,24 @@
+@base_address = http://localhost:8081/api/activities
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjAzMDg4NCwiZXhwIjoxNzc2MTE3Mjg0fQ.nmfCL1BRz1VsCNfXjwSoH1m-zXYzEIanW1VZg6K8h68
+
+### Create an activity
+POST {{base_address}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sportType": "Swimming",
+  "duration": 70,
+  "distance": 5000,
+  "notes": "Outside",
+  "date": "2026-04-10T21:58:01.591Z"
+}
+
+### Get all user's activities
+GET {{base_address}}
+Authorization: Bearer {{token}}
+
+
+### Delete an activity 2
+DELETE {{base_address}}/2
+Authorization: Bearer {{token}}

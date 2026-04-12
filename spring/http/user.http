@@ -1,5 +1,5 @@
 @base_address = http://localhost:8081/api/users
-@token = TOKEN_GOES_HERE
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjAzMDg4NCwiZXhwIjoxNzc2MTE3Mjg0fQ.nmfCL1BRz1VsCNfXjwSoH1m-zXYzEIanW1VZg6K8h68
 ### GET all users
 GET {{base_address}}
 Accept: application/json
