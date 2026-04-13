@@ -29,7 +29,7 @@ function getAuthHeader() {
 }
 
 export async function getMyActivities() {
-  return axios.get<ActivityItem[]>(`${API}/activities/me`, {
+  return axios.get<ActivityItem[]>(`${API}/activities`, {
     headers: getAuthHeader(),
   });
 }
