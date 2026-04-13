@@ -76,14 +76,14 @@ public class Activity {
         return distance;
     }
 
-    // distance is in meters
+    // distance is in kilometers
     public void setDistance(Double distance) throws Exception {
         if (distance == null) {
             throw new Exception("Distance is required");
         }
 
-        if (distance < 10 || distance > (1_000_000)) {
-            throw new Exception("Distance must be between 10 and 1 000 000 meters (1000km).");
+        if (distance < 0.1 || distance > 1000) {
+            throw new Exception("Distance must be between 0.1 and 1000 kilometers.");
         }
 
         this.distance = distance;
