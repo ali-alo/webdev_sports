@@ -27,7 +27,7 @@ public class Activity {
             "cycling", "swimming", "walking", "skiing", "snowboarding", "skating", "jogging")
             .collect(Collectors.toCollection(HashSet::new));
 
-    private final LocalDate MIN_DATE = LocalDate.of(2020, Month.JANUARY, 1);
+    private static final LocalDate MIN_DATE = LocalDate.of(2020, Month.JANUARY, 1);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
