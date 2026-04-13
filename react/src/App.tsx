@@ -4,6 +4,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { ActivitiesPage } from "./pages/ActivitiesPage";
+import { AddActivityPage } from "./pages/AddActivityPage";
 
 function App() {
   return (
@@ -18,6 +20,23 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/activities"
+            element={
+              <ProtectedRoute>
+                <ActivitiesPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/activities/new"
+            element={
+              <ProtectedRoute>
+                <AddActivityPage />
               </ProtectedRoute>
             }
           />

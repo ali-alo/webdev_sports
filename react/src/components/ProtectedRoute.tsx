@@ -1,15 +1,12 @@
 import { Navigate } from "react-router-dom";
+import { getStoredUser } from "../lib/auth";
 
-type ProtectedRouteProps = {
-  children: React.ReactNode;
-};
+export function ProtectedRoute({ children }: { children: JSX.Element }) {
+  const user = getStoredUser();
 
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const user = localStorage.getItem("user");
-
-  if (!user) {
+  if (!user || !user.token) {
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  return children;
 }
