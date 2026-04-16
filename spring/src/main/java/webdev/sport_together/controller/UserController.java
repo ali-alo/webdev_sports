@@ -5,11 +5,14 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import webdev.sport_together.dto.AuthResponse;
 import webdev.sport_together.dto.UserLoginRequest;
+import webdev.sport_together.dto.UserProfileResponse;
 import webdev.sport_together.dto.UserRegisterRequest;
+import webdev.sport_together.dto.UserUpdateRequest;
 import webdev.sport_together.model.User;
 import webdev.sport_together.service.UserService;
 
@@ -45,6 +48,29 @@ public class UserController {
         }
 
         return ResponseEntity.badRequest().body(result);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserProfileResponse> getMyProfile(Authentication authentication) {
+        var email = authentication.getName();
+        return ResponseEntity.ok(userService.getMyProfile(email));
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<CommandEndpointResult> updateMyProfile(
+            Authentication authentication,
+            @RequestBody UserUpdateRequest request
+    ) {
+        var email = authentication.getName();
+        var result = userService.updateMyProfile(email, request);
+
+        if (result.isSuccess()) {
+            return ResponseEntity.ok(new CommandEndpointResult(true, ""));
+        }
+
+        return ResponseEntity
+                .badRequest()
+                .body(new CommandEndpointResult(false, result.getErrorMessage()));
     }
 
     @GetMapping
