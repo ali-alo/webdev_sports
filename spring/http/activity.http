@@ -9,7 +9,7 @@ Content-Type: application/json
 {
   "sportType": "Swimming",
   "duration": 70,
-  "distance": 5000,
+  "distance": 5,
   "notes": "Outside",
   "date": "2026-04-10T21:58:01.591Z"
 }

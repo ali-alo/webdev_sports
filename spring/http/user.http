@@ -1,5 +1,10 @@
 @base_address = http://localhost:8081/api/users
-@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjAzMDg4NCwiZXhwIjoxNzc2MTE3Mjg0fQ.nmfCL1BRz1VsCNfXjwSoH1m-zXYzEIanW1VZg6K8h68
+
+# Test
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzYzNzA3OTIsImV4cCI6MTc3NjQ1NzE5Mn0.ljgvgjeAbDJlUcWaba7pUPg0FWXfX53lZlNSTMUdhBY
+# John
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjM3MDc1NiwiZXhwIjoxNzc2NDU3MTU2fQ.PZF6Un0gTsQg9QrgaZlLp4edU11hX8RfaFVPehqciUo
+
 ### GET all users
 GET {{base_address}}
 Accept: application/json
@@ -12,21 +17,31 @@ Content-Type: application/json
 
 {
     "name": "Test",
-    "email": "sdfsd@example.com",
+    "email": "test@test.com",
     "password": "123",
-    "age": 16,
+    "age": 36,
     "sex": "male",
-    "height": 186,
-    "weight": 87,
-    "fitnessLevel": "Pro",
-    "personalGoal": "To be happy"
+    "height": 174,
+    "weight": 71,
+    "fitnessLevel": "Intermediate",
+    "personalGoal": "Run 70 kms"
 }
 
-### Login
+### Login John
 POST {{base_address}}/login
 Content-Type: application/json
 
 {
     "email": "john3@gmail.com",
+    "password": "123"
+}
+
+
+### Login Test
+POST {{base_address}}/login
+Content-Type: application/json
+
+{
+    "email": "test@test.com",
     "password": "123"
 }
