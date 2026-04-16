@@ -1,0 +1,39 @@
+@base_address = http://localhost:8081/api/friendships
+
+# Test -- Id 3
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzYzNzA3OTIsImV4cCI6MTc3NjQ1NzE5Mn0.ljgvgjeAbDJlUcWaba7pUPg0FWXfX53lZlNSTMUdhBY
+
+# John -- Id 1
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjM3MDc1NiwiZXhwIjoxNzc2NDU3MTU2fQ.PZF6Un0gTsQg9QrgaZlLp4edU11hX8RfaFVPehqciUo
+
+
+### Send request for frienship from John to Test
+POST {{base_address}}/request
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "receiverId": 3
+}
+
+
+### Accept John's request
+POST {{base_address}}/1/accept
+Authorization: Bearer {{token}}
+
+### GET my friends
+GET {{base_address}}
+Authorization: Bearer {{token}}
+
+
+### GET my sent requests
+GET {{base_address}}/requests/sent
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### GET my received requests
+GET {{base_address}}/requests/received
+Authorization: Bearer {{token}}
+Accept: application/json
+
+
