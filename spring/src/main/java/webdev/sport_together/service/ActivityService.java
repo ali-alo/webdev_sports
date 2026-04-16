@@ -1,6 +1,8 @@
 package webdev.sport_together.service;
 
 import org.springframework.stereotype.Service;
+
+import webdev.sport_together.dto.ActivityStatsResponse;
 import webdev.sport_together.dto.ActivityResponse;
 import webdev.sport_together.dto.CreateActivityRequest;
 import webdev.sport_together.jpa.ActivityRepository;
@@ -40,6 +42,39 @@ public class ActivityService {
                         activity.getNotes(),
                         activity.getActivityDate()))
                 .toList();
+    }
+
+    public ActivityStatsResponse getMyStats(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+
+        var activities = activityRepository.findAllByUser(user);
+
+        long totalSessions = activities.size();
+
+        double totalDistance = activities.stream()
+                .map(Activity::getDistance)
+                .filter(d -> d != null)
+                .mapToDouble(Double::doubleValue)
+                .sum();
+
+        double totalCalories = activities.stream()
+                .map(Activity::getCalories)
+                .filter(c -> c != null)
+                .mapToDouble(Double::doubleValue)
+                .sum();
+
+        int totalDuration = activities.stream()
+                .map(Activity::getDuration)
+                .filter(d -> d != null)
+                .mapToInt(Integer::intValue)
+                .sum();
+
+        return new ActivityStatsResponse(
+                totalSessions,
+                totalDistance,
+                totalCalories,
+                totalDuration);
     }
 
     public GenericResult<Long> createActivity(String email, CreateActivityRequest request) {

@@ -11,4 +11,8 @@ import webdev.sport_together.model.User;
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
     List<Activity> findByUserOrderByActivityDateDesc(User user);
+
+    long countByUser(User user);
+
+    List<Activity> findAllByUser(User user);
 }

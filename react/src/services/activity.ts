@@ -4,7 +4,7 @@ export type ActivityItem = {
   id: number;
   sportType: string;
   duration: number;
-  distance?: number; // backend response in km
+  distance?: number; 
   calories?: number;
   notes?: string;
   activityDate?: string;
@@ -33,4 +33,8 @@ export async function createActivity(data: CreateActivityPayload) {
 
 export async function deleteActivity(activityId: number) {
   return api.delete<CommandEndpointResult>(`/activities/${activityId}`);
+}
+
+export function getActivityStats() {
+  return api.get("/activities/stats");
 }
