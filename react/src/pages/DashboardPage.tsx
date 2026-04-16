@@ -27,7 +27,7 @@ import { SectionHeader } from "../components/ui/section-header";
 import { StatCard } from "../components/ui/stat-card";
 import { Badge } from "../components/ui/badge";
 import { clearStoredUser } from "../lib/auth";
-import { getMyActivities, type ActivityItem } from "../components/Dashboard";
+import { getMyActivities, getActivityStats, type ActivityItem } from "../services/activity";
 
 const SPORT_COLORS: Record<string, string> = {
   running: "bg-blue-100 text-blue-700",
@@ -36,6 +36,10 @@ const SPORT_COLORS: Record<string, string> = {
   walking: "bg-amber-100 text-amber-700",
   yoga: "bg-purple-100 text-purple-700",
   strength: "bg-orange-100 text-orange-700",
+  skiing: "bg-indigo-100 text-indigo-700",
+  snowboarding: "bg-slate-100 text-slate-700",
+  skating: "bg-pink-100 text-pink-700",
+  jogging: "bg-orange-100 text-orange-700",
 };
 
 function sportColor(type: string) {
@@ -84,6 +88,14 @@ type StoredUser = {
   token?: string;
 };
 
+type ActivityStats = {
+  totalSessions: number;
+  totalDistance: number;
+  totalCalories: number;
+  totalDuration: number;
+  streak: number;
+};
+
 export function DashboardPage() {
   const navigate = useNavigate();
 
@@ -100,6 +112,7 @@ export function DashboardPage() {
   }, [storedUserRaw]);
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [stats, setStats] = useState<ActivityStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [chartMetric, setChartMetric] = useState<"distance" | "calories">(
@@ -120,10 +133,14 @@ export function DashboardPage() {
         setLoading(true);
         setLoadError("");
 
-        const response = await getMyActivities();
+        const [activitiesResponse, statsResponse] = await Promise.all([
+          getMyActivities(),
+          getActivityStats(),
+        ]);
 
         if (!cancelled) {
-          setActivities(response.data);
+          setActivities(activitiesResponse.data);
+          setStats(statsResponse.data);
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -133,6 +150,7 @@ export function DashboardPage() {
               "Could not load dashboard data"
           );
           setActivities([]);
+          setStats(null);
         }
       } finally {
         if (!cancelled) {
@@ -146,30 +164,7 @@ export function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [navigate, storedUserRaw, user]);
-
-  const stats = useMemo(() => {
-    const totalSessions = activities.length;
-    const totalDistance = activities.reduce(
-      (sum, item) => sum + (item.distance ?? 0),
-      0
-    );
-    const totalCalories = activities.reduce(
-      (sum, item) => sum + (item.calories ?? 0),
-      0
-    );
-    const totalDuration = activities.reduce(
-      (sum, item) => sum + (item.duration ?? 0),
-      0
-    );
-
-    return {
-      totalSessions,
-      totalDistance,
-      totalCalories,
-      totalDuration,
-    };
-  }, [activities]);
+  }, [navigate, user]);
 
   const weeklyData = useMemo(() => getWeeklyChartData(activities), [activities]);
 
@@ -182,6 +177,17 @@ export function DashboardPage() {
       })
       .slice(0, 5);
   }, [activities]);
+
+  const streakMessage = useMemo(() => {
+    const streak = stats?.streak ?? 0;
+
+    if (streak >= 30) return "Unstoppable. You're absolutely on fire. 🔥";
+    if (streak >= 14) return "Amazing consistency. Keep the momentum going. 💪";
+    if (streak >= 7) return "One full week strong. You're on fire! 🔥";
+    if (streak >= 3) return "Nice rhythm. Keep building the habit.";
+    if (streak >= 1) return "Great start. Come back tomorrow and extend it.";
+    return "Log an activity today to start your streak.";
+  }, [stats]);
 
   if (!user) return null;
 
@@ -212,36 +218,61 @@ export function DashboardPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <StatCard
             label="Total Sessions"
-            value={stats.totalSessions}
+            value={stats?.totalSessions ?? 0}
             icon={Activity}
             iconClassName="text-blue-600"
             iconBgClassName="bg-blue-50"
           />
           <StatCard
             label="Total Distance"
-            value={`${Number(stats.totalDistance).toFixed(1)} km`}
+            value={`${Number(stats?.totalDistance ?? 0).toFixed(1)} km`}
             icon={Route}
             iconClassName="text-green-600"
             iconBgClassName="bg-green-50"
           />
           <StatCard
             label="Total Calories"
-            value={`${Math.round(Number(stats.totalCalories))} kcal`}
+            value={`${Math.round(Number(stats?.totalCalories ?? 0))} kcal`}
             icon={Flame}
             iconClassName="text-orange-600"
             iconBgClassName="bg-orange-50"
           />
           <StatCard
             label="Total Duration"
-            value={formatDuration(Number(stats.totalDuration))}
+            value={formatDuration(Number(stats?.totalDuration ?? 0))}
             icon={Timer}
             iconClassName="text-purple-600"
             iconBgClassName="bg-purple-50"
           />
+          <StatCard
+            label="Streak"
+            value={`${stats?.streak ?? 0} days 🔥`}
+            icon={Flame}
+            iconClassName="text-orange-600"
+            iconBgClassName="bg-orange-50"
+          />
         </div>
+
+        <Card className="border-orange-100 bg-orange-50/50">
+          <CardContent className="p-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                <Flame className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-orange-900">
+                  Streak status
+                </h3>
+                <p className="mt-1 text-sm text-orange-800">
+                  {streakMessage}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardContent className="p-5">
