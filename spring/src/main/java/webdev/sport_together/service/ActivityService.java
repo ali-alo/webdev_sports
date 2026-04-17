@@ -1,9 +1,8 @@
 package webdev.sport_together.service;
 
 import org.springframework.stereotype.Service;
-
-import webdev.sport_together.dto.ActivityStatsResponse;
 import webdev.sport_together.dto.ActivityResponse;
+import webdev.sport_together.dto.ActivityStatsResponse;
 import webdev.sport_together.dto.CreateActivityRequest;
 import webdev.sport_together.jpa.ActivityRepository;
 import webdev.sport_together.jpa.UserRepository;
@@ -12,9 +11,12 @@ import webdev.sport_together.model.User;
 import webdev.sport_together.shared.GenericResult;
 import webdev.sport_together.shared.Result;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ActivityService {
@@ -30,7 +32,10 @@ public class ActivityService {
     public List<ActivityResponse> getMyActivities(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+        return getMyActivities(user);
+    }
 
+    public List<ActivityResponse> getMyActivities(User user) {
         return activityRepository.findByUserOrderByActivityDateDesc(user)
                 .stream()
                 .map(activity -> new ActivityResponse(
@@ -40,15 +45,19 @@ public class ActivityService {
                         activity.getDistance(),
                         activity.getCalories(),
                         activity.getNotes(),
-                        activity.getActivityDate()))
+                        activity.getActivityDate()
+                ))
                 .toList();
     }
 
     public ActivityStatsResponse getMyStats(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+        return getMyStats(user);
+    }
 
-        var activities = activityRepository.findAllByUser(user);
+    public ActivityStatsResponse getMyStats(User user) {
+        List<Activity> activities = activityRepository.findByUser(user);
 
         long totalSessions = activities.size();
 
@@ -70,11 +79,15 @@ public class ActivityService {
                 .mapToInt(Integer::intValue)
                 .sum();
 
+        int streak = calculateStreak(activities);
+
         return new ActivityStatsResponse(
                 totalSessions,
                 totalDistance,
                 totalCalories,
-                totalDuration);
+                totalDuration,
+                streak
+        );
     }
 
     public GenericResult<Long> createActivity(String email, CreateActivityRequest request) {
@@ -86,7 +99,11 @@ public class ActivityService {
             activity.setUser(user);
             activity.setSportType(request.getSportType());
             activity.setDuration(request.getDuration());
-            activity.setDistance(request.getDistance());
+
+            if (request.getDistance() != null) {
+                activity.setDistance(request.getDistance());
+            }
+
             activity.setNotes(request.getNotes());
             activity.setActivityDate(Optional.ofNullable(request.getDate())
                     .orElseGet(LocalDateTime::now));
@@ -103,8 +120,7 @@ public class ActivityService {
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
 
-        var activity = activityRepository.findById(activityId)
-                .orElse(null);
+        var activity = activityRepository.findById(activityId).orElse(null);
 
         if (activity == null) {
             return GenericResult.failure("Activity not found");
@@ -116,5 +132,25 @@ public class ActivityService {
 
         activityRepository.delete(activity);
         return GenericResult.success();
+    }
+
+    private int calculateStreak(List<Activity> activities) {
+        if (activities.isEmpty()) {
+            return 0;
+        }
+
+        Set<LocalDate> activeDates = activities.stream()
+                .map(a -> a.getActivityDate().toLocalDate())
+                .collect(Collectors.toSet());
+
+        int streak = 0;
+        LocalDate cursor = LocalDate.now();
+
+        while (activeDates.contains(cursor)) {
+            streak++;
+            cursor = cursor.minusDays(1);
+        }
+
+        return streak;
     }
 }

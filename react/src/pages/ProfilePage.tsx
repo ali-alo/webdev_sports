@@ -5,8 +5,9 @@ import {
   Loader2,
   Save,
   Target,
-  X,
+  Trophy,
   User as UserIcon,
+  X,
 } from "lucide-react";
 
 import DashboardLayout from "../components/DashboardLayout";
@@ -15,9 +16,10 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
+import { BadgeDisplay } from "../components/BadgeDisplay";
 
-import { getProfile, updateProfile } from "../services/profile";
-import { getActivityStats } from "../services/activity";
+import { getDashboard } from "../services/dashboard";
+import { updateProfile } from "../services/profile";
 
 type ProfileData = {
   id: number;
@@ -36,6 +38,12 @@ type ActivityStats = {
   totalDistance: number;
   totalCalories: number;
   totalDuration: number;
+  streak?: number;
+};
+
+type BadgeItem = {
+  name: string;
+  description: string;
 };
 
 function initials(name?: string) {
@@ -53,6 +61,7 @@ export function ProfilePage() {
 
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [stats, setStats] = useState<ActivityStats | null>(null);
+  const [badges, setBadges] = useState<BadgeItem[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -74,16 +83,15 @@ export function ProfilePage() {
         setLoading(true);
         setError("");
 
-        const [profileResponse, statsResponse] = await Promise.all([
-          getProfile(),
-          getActivityStats(),
-        ]);
+        const res = await getDashboard();
 
-        const profileData = profileResponse.data as ProfileData;
-        const statsData = statsResponse.data as ActivityStats;
+        const profileData = res.data.profile as ProfileData;
+        const statsData = res.data.stats as ActivityStats;
+        const badgesData = (res.data.badges ?? []) as BadgeItem[];
 
         setProfile(profileData);
         setStats(statsData);
+        setBadges(badgesData);
 
         setForm({
           name: profileData.name ?? "",
@@ -142,10 +150,14 @@ export function ProfilePage() {
         personalGoal: form.personalGoal || undefined,
       });
 
-      const updatedProfileResponse = await getProfile();
-      const updatedProfile = updatedProfileResponse.data as ProfileData;
+      const res = await getDashboard();
+      const updatedProfile = res.data.profile as ProfileData;
+      const updatedStats = res.data.stats as ActivityStats;
+      const updatedBadges = (res.data.badges ?? []) as BadgeItem[];
 
       setProfile(updatedProfile);
+      setStats(updatedStats);
+      setBadges(updatedBadges);
       resetFormFromProfile(updatedProfile);
       setEditing(false);
     } catch (err: any) {
@@ -448,6 +460,17 @@ export function ProfilePage() {
               </p>
             </div>
           </div>
+        </Card>
+
+        <Card className="p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-600" />
+            <h3 className="text-sm font-semibold">
+              Achievements ({badges.length})
+            </h3>
+          </div>
+
+          <BadgeDisplay badges={badges} />
         </Card>
 
         <Card className="p-5">
