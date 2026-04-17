@@ -4,7 +4,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import webdev.sport_together.dto.FriendFeedActivityResponse;
+import webdev.sport_together.dto.FriendSearchResponse;
+import webdev.sport_together.dto.FriendUserResponse;
 import webdev.sport_together.dto.FriendshipResponse;
+import webdev.sport_together.jpa.ActivityRepository;
 import webdev.sport_together.jpa.FriendshipRepository;
 import webdev.sport_together.jpa.UserRepository;
 import webdev.sport_together.model.Friendship;
@@ -17,10 +21,16 @@ public class FriendshipService {
 
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
+    private final ActivityRepository activityRepository;
 
-    public FriendshipService(FriendshipRepository friendshipRepository, UserRepository userRepository) {
+    public FriendshipService(
+            FriendshipRepository friendshipRepository,
+            UserRepository userRepository,
+            ActivityRepository activityRepository
+    ) {
         this.friendshipRepository = friendshipRepository;
         this.userRepository = userRepository;
+        this.activityRepository = activityRepository;
     }
 
     public GenericResult<Long> sendFriendRequest(String senderEmail, Long receiverId) {
@@ -31,8 +41,7 @@ public class FriendshipService {
             return GenericResult.failureGeneric("Receiver id is required");
         }
 
-        User receiver = userRepository.findById(receiverId)
-                .orElse(null);
+        User receiver = userRepository.findById(receiverId).orElse(null);
 
         if (receiver == null) {
             return GenericResult.failureGeneric("Receiver not found");
@@ -88,8 +97,7 @@ public class FriendshipService {
         User receiver = userRepository.findByEmail(receiverEmail)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
 
-        var friendship = friendshipRepository.findById(friendshipId)
-                .orElse(null);
+        var friendship = friendshipRepository.findById(friendshipId).orElse(null);
 
         if (friendship == null) {
             return Result.failure("Friend request not found");
@@ -117,8 +125,7 @@ public class FriendshipService {
         User receiver = userRepository.findByEmail(receiverEmail)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
 
-        var friendship = friendshipRepository.findById(friendshipId)
-                .orElse(null);
+        var friendship = friendshipRepository.findById(friendshipId).orElse(null);
 
         if (friendship == null) {
             return Result.failure("Friend request not found");
@@ -146,8 +153,7 @@ public class FriendshipService {
         User sender = userRepository.findByEmail(senderEmail)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
 
-        var friendship = friendshipRepository.findById(friendshipId)
-                .orElse(null);
+        var friendship = friendshipRepository.findById(friendshipId).orElse(null);
 
         if (friendship == null) {
             return Result.failure("Friend request not found");
@@ -191,7 +197,7 @@ public class FriendshipService {
                 .toList();
     }
 
-    public List<User> getMyFriends(String email) {
+    public List<FriendUserResponse> getMyFriends(String email) {
         User me = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
 
@@ -200,6 +206,75 @@ public class FriendshipService {
                 .map(friendship -> friendship.getSender().getId().equals(me.getId())
                         ? friendship.getReceiver()
                         : friendship.getSender())
+                .map(user -> new FriendUserResponse(
+                        user.getId(),
+                        user.getName(),
+                        user.getEmail(),
+                        user.getFitnessLevel()
+                ))
+                .toList();
+    }
+
+    public List<FriendSearchResponse> searchUsers(String email, String query) {
+        User me = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+
+        if (query == null || query.trim().length() < 2) {
+            return List.of();
+        }
+
+        String normalized = query.trim();
+
+        return userRepository.findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(normalized, normalized)
+                .stream()
+                .filter(user -> !user.getId().equals(me.getId()))
+                .map(user -> {
+                    var friendship = friendshipRepository.findBetweenUsers(me.getId(), user.getId()).orElse(null);
+
+                    String friendshipStatus = "none";
+                    if (friendship != null) {
+                        friendshipStatus = friendship.getStatus();
+                    }
+
+                    return new FriendSearchResponse(
+                            user.getId(),
+                            user.getName(),
+                            user.getEmail(),
+                            user.getFitnessLevel(),
+                            friendshipStatus
+                    );
+                })
+                .toList();
+    }
+
+    public List<FriendFeedActivityResponse> getFriendsFeed(String email) {
+        User me = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+
+        List<User> friends = friendshipRepository.findByUserIdAndStatus(me.getId(), Friendship.STATUS_ACCEPTED)
+                .stream()
+                .map(friendship -> friendship.getSender().getId().equals(me.getId())
+                        ? friendship.getReceiver()
+                        : friendship.getSender())
+                .toList();
+
+        if (friends.isEmpty()) {
+            return List.of();
+        }
+
+        return activityRepository.findByUserInOrderByActivityDateDesc(friends)
+                .stream()
+                .limit(30)
+                .map(activity -> new FriendFeedActivityResponse(
+                        activity.getId(),
+                        activity.getUser().getId(),
+                        activity.getUser().getName(),
+                        activity.getSportType(),
+                        activity.getDuration(),
+                        activity.getDistance(),
+                        activity.getCalories(),
+                        activity.getActivityDate()
+                ))
                 .toList();
     }
 
@@ -210,6 +285,7 @@ public class FriendshipService {
                 friendship.getSender().getName(),
                 friendship.getReceiver().getId(),
                 friendship.getReceiver().getName(),
-                friendship.getStatus());
+                friendship.getStatus()
+        );
     }
 }

@@ -16,6 +16,25 @@ export type FriendUser = {
   fitnessLevel?: string;
 };
 
+export type FriendSearchResult = {
+  id: number;
+  name: string;
+  email: string;
+  fitnessLevel?: string;
+  friendshipStatus: string;
+};
+
+export type FriendFeedActivity = {
+  id: number;
+  userId: number;
+  userName: string;
+  sportType: string;
+  duration: number;
+  distance?: number;
+  calories?: number;
+  activityDate: string;
+};
+
 type GetEndpointResult<T> = {
   success: boolean;
   data: T;
@@ -41,6 +60,16 @@ export function getPendingSentRequests() {
   return api.get<GetEndpointResult<FriendshipResponse[]>>(
     "/friendships/requests/sent"
   );
+}
+
+export function searchUsers(query: string) {
+  return api.get<GetEndpointResult<FriendSearchResult[]>>(
+    `/friendships/search?query=${encodeURIComponent(query)}`
+  );
+}
+
+export function getFriendsFeed() {
+  return api.get<GetEndpointResult<FriendFeedActivity[]>>("/friendships/feed");
 }
 
 export function sendFriendRequest(receiverId: number) {
