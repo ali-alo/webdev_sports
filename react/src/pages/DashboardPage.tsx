@@ -26,8 +26,53 @@ import { PageShell } from "../components/ui/page-shell";
 import { SectionHeader } from "../components/ui/section-header";
 import { StatCard } from "../components/ui/stat-card";
 import { Badge } from "../components/ui/badge";
+import { BadgeDisplay } from "../components/BadgeDisplay";
 import { clearStoredUser } from "../lib/auth";
-import { getMyActivities, getActivityStats, type ActivityItem } from "../services/activity";
+import { getDashboard } from "../services/dashboard";
+
+type StoredUser = {
+  success: boolean;
+  errorMessage?: string;
+  userId: number;
+  name: string;
+  email: string;
+  token?: string;
+};
+
+type ActivityItem = {
+  id: number;
+  sportType: string;
+  duration: number;
+  distance?: number;
+  calories?: number;
+  activityDate?: string;
+  notes?: string;
+};
+
+type ProfileData = {
+  id: number;
+  name: string;
+  email: string;
+  age?: number;
+  sex?: string;
+  height?: number;
+  weight?: number;
+  fitnessLevel?: string;
+  personalGoal?: string;
+};
+
+type ActivityStats = {
+  totalSessions: number;
+  totalDistance: number;
+  totalCalories: number;
+  totalDuration: number;
+  streak: number;
+};
+
+type BadgeItem = {
+  name: string;
+  description: string;
+};
 
 const SPORT_COLORS: Record<string, string> = {
   running: "bg-blue-100 text-blue-700",
@@ -79,23 +124,6 @@ function getWeeklyChartData(activities: ActivityItem[]) {
     .slice(-4);
 }
 
-type StoredUser = {
-  success: boolean;
-  errorMessage?: string;
-  userId: number;
-  name: string;
-  email: string;
-  token?: string;
-};
-
-type ActivityStats = {
-  totalSessions: number;
-  totalDistance: number;
-  totalCalories: number;
-  totalDuration: number;
-  streak: number;
-};
-
 export function DashboardPage() {
   const navigate = useNavigate();
 
@@ -111,8 +139,10 @@ export function DashboardPage() {
     }
   }, [storedUserRaw]);
 
+  const [profile, setProfile] = useState<ProfileData | null>(null);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [stats, setStats] = useState<ActivityStats | null>(null);
+  const [badges, setBadges] = useState<BadgeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [chartMetric, setChartMetric] = useState<"distance" | "calories">(
@@ -128,19 +158,18 @@ export function DashboardPage() {
 
     let cancelled = false;
 
-    async function loadDashboard() {
+    async function load() {
       try {
         setLoading(true);
         setLoadError("");
 
-        const [activitiesResponse, statsResponse] = await Promise.all([
-          getMyActivities(),
-          getActivityStats(),
-        ]);
+        const res = await getDashboard();
 
         if (!cancelled) {
-          setActivities(activitiesResponse.data);
-          setStats(statsResponse.data);
+          setProfile(res.data.profile);
+          setStats(res.data.stats);
+          setActivities(res.data.activities ?? []);
+          setBadges(res.data.badges ?? []);
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -149,8 +178,10 @@ export function DashboardPage() {
               err?.message ||
               "Could not load dashboard data"
           );
-          setActivities([]);
+          setProfile(null);
           setStats(null);
+          setActivities([]);
+          setBadges([]);
         }
       } finally {
         if (!cancelled) {
@@ -159,24 +190,12 @@ export function DashboardPage() {
       }
     }
 
-    loadDashboard();
+    load();
 
     return () => {
       cancelled = true;
     };
   }, [navigate, user]);
-
-  const weeklyData = useMemo(() => getWeeklyChartData(activities), [activities]);
-
-  const recentActivities = useMemo(() => {
-    return [...activities]
-      .sort((a, b) => {
-        const da = a.activityDate ? new Date(a.activityDate).getTime() : 0;
-        const db = b.activityDate ? new Date(b.activityDate).getTime() : 0;
-        return db - da;
-      })
-      .slice(0, 5);
-  }, [activities]);
 
   const streakMessage = useMemo(() => {
     const streak = stats?.streak ?? 0;
@@ -189,6 +208,18 @@ export function DashboardPage() {
     return "Log an activity today to start your streak.";
   }, [stats]);
 
+  const recentActivities = useMemo(() => {
+    return [...activities]
+      .sort((a, b) => {
+        const da = a.activityDate ? new Date(a.activityDate).getTime() : 0;
+        const db = b.activityDate ? new Date(b.activityDate).getTime() : 0;
+        return db - da;
+      })
+      .slice(0, 5);
+  }, [activities]);
+
+  const weeklyData = useMemo(() => getWeeklyChartData(activities), [activities]);
+
   if (!user) return null;
 
   if (loading) {
@@ -199,7 +230,7 @@ export function DashboardPage() {
     <DashboardLayout>
       <PageShell>
         <SectionHeader
-          title={`Welcome back, ${user.name?.split(" ")[0] ?? "Athlete"} 👋`}
+          title={`Welcome back, ${profile?.name?.split(" ")[0] ?? "Athlete"} 👋`}
           description="Here's your fitness overview"
           action={
             <Button
@@ -361,6 +392,15 @@ export function DashboardPage() {
                 No chart data yet. Add activities to see weekly progress.
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Achievements</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BadgeDisplay badges={badges} />
           </CardContent>
         </Card>
 

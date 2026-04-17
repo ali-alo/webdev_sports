@@ -13,7 +13,8 @@ public class ActivityStatsResponse {
             double totalDistance,
             double totalCalories,
             int totalDuration,
-            int streak) {
+            int streak
+    ) {
         this.totalSessions = totalSessions;
         this.totalDistance = totalDistance;
         this.totalCalories = totalCalories;

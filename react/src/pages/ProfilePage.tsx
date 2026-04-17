@@ -16,11 +16,10 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
-import { BadgeGrid } from "../components/BadgeGrid";
+import { BadgeDisplay } from "../components/BadgeDisplay";
 
-import { getProfile, updateProfile } from "../services/profile";
-import { getActivityStats } from "../services/activity";
-import { checkBadges, getMyBadges, type BadgeItem } from "../services/badge";
+import { getDashboard } from "../services/dashboard";
+import { updateProfile } from "../services/profile";
 
 type ProfileData = {
   id: number;
@@ -40,6 +39,11 @@ type ActivityStats = {
   totalCalories: number;
   totalDuration: number;
   streak?: number;
+};
+
+type BadgeItem = {
+  name: string;
+  description: string;
 };
 
 function initials(name?: string) {
@@ -79,15 +83,11 @@ export function ProfilePage() {
         setLoading(true);
         setError("");
 
-        const [profileResponse, statsResponse, badgesResponse] = await Promise.all([
-          getProfile(),
-          getActivityStats(),
-          getMyBadges(),
-        ]);
+        const res = await getDashboard();
 
-        const profileData = profileResponse.data as ProfileData;
-        const statsData = statsResponse.data as ActivityStats;
-        const badgesData = badgesResponse.data as BadgeItem[];
+        const profileData = res.data.profile as ProfileData;
+        const statsData = res.data.stats as ActivityStats;
+        const badgesData = (res.data.badges ?? []) as BadgeItem[];
 
         setProfile(profileData);
         setStats(statsData);
@@ -114,19 +114,6 @@ export function ProfilePage() {
     }
 
     loadProfilePage();
-  }, []);
-
-  useEffect(() => {
-    async function refreshBadges() {
-      try {
-        const response = await checkBadges();
-        setBadges(response.data);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    refreshBadges();
   }, []);
 
   function resetFormFromProfile(currentProfile: ProfileData | null) {
@@ -163,10 +150,14 @@ export function ProfilePage() {
         personalGoal: form.personalGoal || undefined,
       });
 
-      const updatedProfileResponse = await getProfile();
-      const updatedProfile = updatedProfileResponse.data as ProfileData;
+      const res = await getDashboard();
+      const updatedProfile = res.data.profile as ProfileData;
+      const updatedStats = res.data.stats as ActivityStats;
+      const updatedBadges = (res.data.badges ?? []) as BadgeItem[];
 
       setProfile(updatedProfile);
+      setStats(updatedStats);
+      setBadges(updatedBadges);
       resetFormFromProfile(updatedProfile);
       setEditing(false);
     } catch (err: any) {
@@ -479,7 +470,7 @@ export function ProfilePage() {
             </h3>
           </div>
 
-          <BadgeGrid badges={badges} />
+          <BadgeDisplay badges={badges} />
         </Card>
 
         <Card className="p-5">
