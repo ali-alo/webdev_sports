@@ -14,5 +14,5 @@ import webdev.sport_together.model.User;
 public interface ReactionRepository extends JpaRepository<Reaction, Long> {
     List<Reaction> findByActivityOrderByCreatedAtDesc(Activity activity);
 
-    Optional<Reaction> findByUserAndActivityAndReactionType(User user, Activity activity, String reactionType);
+    Optional<Reaction> findByUserAndActivity(User user, Activity activity);
 }

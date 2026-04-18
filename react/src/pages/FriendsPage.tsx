@@ -7,6 +7,7 @@ import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
+import { FeedActivityCard } from "../components/feedActicityCard";
 
 import {
   acceptFriendRequest,
@@ -71,8 +72,8 @@ export function FriendsPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to load friends page."
+        err?.message ||
+        "Failed to load friends page."
       );
     } finally {
       setLoading(false);
@@ -97,8 +98,8 @@ export function FriendsPage() {
       } catch (err: any) {
         setError(
           err?.response?.data?.errorMessage ||
-            err?.message ||
-            "Failed to search users."
+          err?.message ||
+          "Failed to search users."
         );
       } finally {
         setSearchLoading(false);
@@ -116,8 +117,8 @@ export function FriendsPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to accept request."
+        err?.message ||
+        "Failed to accept request."
       );
     } finally {
       setActionLoadingId(null);
@@ -132,8 +133,8 @@ export function FriendsPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to decline request."
+        err?.message ||
+        "Failed to decline request."
       );
     } finally {
       setActionLoadingId(null);
@@ -148,8 +149,8 @@ export function FriendsPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to cancel request."
+        err?.message ||
+        "Failed to cancel request."
       );
     } finally {
       setActionLoadingId(null);
@@ -170,8 +171,8 @@ export function FriendsPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to send request."
+        err?.message ||
+        "Failed to send request."
       );
     } finally {
       setActionLoadingId(null);
@@ -201,11 +202,10 @@ export function FriendsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("friends")}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-              activeTab === "friends"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${activeTab === "friends"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
-            }`}
+              }`}
           >
             Friends ({friends.length})
           </button>
@@ -213,11 +213,10 @@ export function FriendsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("requests")}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-              activeTab === "requests"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${activeTab === "requests"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
-            }`}
+              }`}
           >
             Requests {pendingCount > 0 ? `(${pendingCount})` : ""}
           </button>
@@ -225,11 +224,10 @@ export function FriendsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("search")}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-              activeTab === "search"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${activeTab === "search"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
-            }`}
+              }`}
           >
             Find People
           </button>
@@ -237,11 +235,10 @@ export function FriendsPage() {
           <button
             type="button"
             onClick={() => setActiveTab("feed")}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-              activeTab === "feed"
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${activeTab === "feed"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
-            }`}
+              }`}
           >
             Feed
           </button>
@@ -460,9 +457,9 @@ export function FriendsPage() {
             )}
 
             {activeTab === "feed" && (
-              <Card className="divide-y divide-border/40 overflow-hidden">
+              <div className="space-y-4">
                 {feed.length === 0 ? (
-                  <div className="py-14 text-center">
+                  <Card className="py-14 text-center">
                     <Activity className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
                     <p className="text-sm font-medium text-muted-foreground">
                       No activity from friends yet
@@ -470,35 +467,13 @@ export function FriendsPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       Add friends to see their workouts here
                     </p>
-                  </div>
+                  </Card>
                 ) : (
                   feed.map((act) => (
-                    <div key={act.id} className="flex items-center gap-3 px-5 py-3.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-primary/10 text-xs font-semibold text-primary">
-                        {initials(act.userName)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">
-                          <span className="text-foreground">{act.userName || "Friend"}</span>
-                          <span className="font-normal text-muted-foreground">
-                            {" "}logged a{" "}
-                          </span>
-                          <span className="capitalize">{act.sportType}</span>
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDuration(act.duration)}
-                          {act.distance ? ` · ${act.distance} km` : ""}
-                          {" · "}
-                          {new Date(act.activityDate).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-medium text-orange-600">
-                        {Math.round(act.calories ?? 0)} kcal
-                      </span>
-                    </div>
+                    <FeedActivityCard key={act.id} activity={act} />
                   ))
                 )}
-              </Card>
+              </div>
             )}
           </>
         )}
