@@ -1,14 +1,33 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Activity, Filter, Plus, Trash2 } from "lucide-react";
+
 import DashboardLayout from "../components/DashboardLayout";
 import { PageShell } from "../components/ui/page-shell";
 import { SectionHeader } from "../components/ui/section-header";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
-import { getMyActivities, deleteActivity, type ActivityItem } from "../services/activity";
-import { useEffect } from "react";
+
+import {
+  getMyActivities,
+  deleteActivity,
+  type ActivityItem,
+} from "../services/activity";
+
+import {
+  addReaction,
+  removeReaction,
+  getActivityReactions,
+  type ReactionItem,
+} from "../services/activityInteraction";
+
+const QUICK_REACTIONS = [
+  { type: "like", emoji: "👍" },
+  { type: "love", emoji: "❤️" },
+  { type: "haha", emoji: "😂" },
+  { type: "wow", emoji: "😮" },
+];
 
 const SPORT_COLORS: Record<string, string> = {
   running: "bg-blue-100 text-blue-700",
@@ -35,27 +54,32 @@ type SortKey = "date" | "duration" | "distance" | "calories";
 export function ActivitiesPage() {
   const navigate = useNavigate();
 
+  const storedUser = localStorage.getItem("user");
+  const currentUser = storedUser ? JSON.parse(storedUser) : null;
+
   const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [reactionsMap, setReactionsMap] = useState<Record<number, ReactionItem[]>>({});
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+
   const [filterType, setFilterType] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("date");
-  const [deletingId, setDeletingId] = useState<number | null>(null);
 
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [reactionLoading, setReactionLoading] = useState<string | null>(null);
+
+  // load activities
   useEffect(() => {
     async function loadActivities() {
       try {
         setLoading(true);
         setLoadError("");
-        const response = await getMyActivities();
-        setActivities(response.data);
-      } catch (err: any) {
-        setLoadError(
-          err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to load activities"
-        );
+        const res = await getMyActivities();
+        setActivities(res.data);
+      } catch {
+        setLoadError("Failed to load activities");
       } finally {
         setLoading(false);
       }
@@ -64,10 +88,29 @@ export function ActivitiesPage() {
     loadActivities();
   }, []);
 
+  // load reactions for all activities
+  useEffect(() => {
+    async function loadReactions() {
+      try {
+        const entries = await Promise.all(
+          activities.map(async (a) => {
+            const res = await getActivityReactions(a.id);
+            return [a.id, res.data.data ?? []] as const;
+          })
+        );
+
+        setReactionsMap(Object.fromEntries(entries));
+      } catch {
+        console.log("Failed to load reactions");
+      }
+    }
+
+    if (activities.length > 0) loadReactions();
+  }, [activities]);
+
+  // filter & sort options
   const sportTypes = useMemo(() => {
-    return Array.from(
-      new Set(activities.map((a) => a.sportType.toLowerCase()))
-    ).sort();
+    return Array.from(new Set(activities.map((a) => a.sportType.toLowerCase()))).sort();
   }, [activities]);
 
   const filteredAndSorted = useMemo(() => {
@@ -76,46 +119,72 @@ export function ActivitiesPage() {
     );
 
     return [...filtered].sort((a, b) => {
-      if (sortKey === "date") {
-        return (
-          new Date(b.activityDate ?? 0).getTime() -
-          new Date(a.activityDate ?? 0).getTime()
-        );
-      }
+      const dateA = a.activityDate ? new Date(a.activityDate) : new Date(0);
+      const dateB = b.activityDate ? new Date(b.activityDate) : new Date(0);
 
-      if (sortKey === "duration") {
-        return b.duration - a.duration;
-      }
-
-      if (sortKey === "distance") {
-        return (b.distance ?? 0) - (a.distance ?? 0);
-      }
-
+      if (sortKey === "date") return dateB.getTime() - dateA.getTime();
+      if (sortKey === "duration") return b.duration - a.duration;
+      if (sortKey === "distance") return (b.distance ?? 0) - (a.distance ?? 0);
       return (b.calories ?? 0) - (a.calories ?? 0);
     });
   }, [activities, filterType, sortKey]);
 
-  async function handleDelete(activityId: number) {
+  // delete activity
+  async function handleDelete(id: number) {
     try {
-      setActionError("");
-      setDeletingId(activityId);
+      setDeletingId(id);
+      const res = await deleteActivity(id);
 
-      const response = await deleteActivity(activityId);
-
-      if (response.data.success) {
-        setActivities((prev) => prev.filter((a) => a.id !== activityId));
-      } else {
-        setActionError(response.data.errorMessage || "Failed to delete activity");
+      if (res.data.success) {
+        setActivities((prev) => prev.filter((a) => a.id !== id));
       }
-    } catch (err: any) {
-      setActionError(
-        err?.response?.data?.errorMessage ||
-        err?.message ||
-        "Failed to delete activity"
-      );
+    } catch {
+      setActionError("Failed to delete activity");
     } finally {
       setDeletingId(null);
     }
+  }
+
+  // reactions
+  async function handleReaction(activityId: number, type: string) {
+    const current = reactionsMap[activityId] || [];
+    const existing = current.find((r) => r.userId === currentUser?.userId);
+
+    try {
+      setReactionLoading(type);
+
+      if (!existing) {
+        await addReaction(activityId, type);
+      } else if (existing.reactionType === type) {
+        await removeReaction(existing.id);
+      } else {
+        await removeReaction(existing.id);
+        await addReaction(activityId, type);
+      }
+
+      const res = await getActivityReactions(activityId);
+
+      setReactionsMap((prev) => ({
+        ...prev,
+        [activityId]: res.data.data ?? [],
+      }));
+    } finally {
+      setReactionLoading(null);
+    }
+  }
+
+  function getCounts(id: number) {
+    const counts: Record<string, number> = {};
+    (reactionsMap[id] || []).forEach((r) => {
+      counts[r.reactionType] = (counts[r.reactionType] ?? 0) + 1;
+    });
+    return counts;
+  }
+
+  function getMyReaction(id: number) {
+    return (reactionsMap[id] || []).find(
+      (r) => r.userId === currentUser?.userId
+    );
   }
 
   return (
@@ -123,138 +192,114 @@ export function ActivitiesPage() {
       <PageShell>
         <SectionHeader
           title="Activities"
-          description={`${filteredAndSorted.length} workout${filteredAndSorted.length === 1 ? "" : "s"} shown`}
+          description={`${filteredAndSorted.length} workouts`}
           action={
-            <Button onClick={() => navigate("/activities/new")} className="gap-2 shadow-sm">
+            <Button onClick={() => navigate("/activities/new")} className="gap-2">
               <Plus className="h-4 w-4" />
               Log Activity
             </Button>
           }
         />
 
+        {/* filter */}
         <Card className="p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Filter className="h-4 w-4" />
-              <span>Filter & sort</span>
-            </div>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+            <Filter className="h-4 w-4" />
+            Filter & Sort
+          </div>
 
-            <div className="flex flex-wrap gap-3">
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-                className="rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="all">All types</option>
-                {sportTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                  </option>
-                ))}
-              </select>
+          <div className="flex gap-3 flex-wrap">
+            <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+              <option value="all">All</option>
+              {sportTypes.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
 
-              <select
-                value={sortKey}
-                onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="date">Sort by date</option>
-                <option value="duration">Sort by duration</option>
-                <option value="distance">Sort by distance</option>
-                <option value="calories">Sort by calories</option>
-              </select>
-            </div>
+            <select value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
+              <option value="date">Date</option>
+              <option value="duration">Duration</option>
+              <option value="distance">Distance</option>
+              <option value="calories">Calories</option>
+            </select>
           </div>
         </Card>
 
-        {loadError && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-            {loadError}
-          </div>
-        )}
+        {loadError && <div className="text-red-500 text-sm">{loadError}</div>}
+        {actionError && <div className="text-red-500 text-sm">{actionError}</div>}
 
-        {actionError && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-            {actionError}
-          </div>
-        )}
-
-        <Card className="overflow-hidden">
+        {/* list */}
+        <Card className="divide-y">
           {loading ? (
-            <div className="py-16 text-center text-sm text-muted-foreground">
-              Loading activities...
+            <div className="py-10 text-center text-muted-foreground">
+              Loading...
             </div>
           ) : filteredAndSorted.length === 0 ? (
-            <div className="py-16 text-center">
-              <Activity className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-muted-foreground">
-                No activities found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {filterType !== "all" ? "Try another filter" : "Log your first workout"}
-              </p>
+            <div className="py-10 text-center text-muted-foreground">
+              No activities
             </div>
           ) : (
-            <div className="divide-y divide-border/40">
-              {filteredAndSorted.map((act) => (
-                <div
-                  key={act.id}
-                  className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/30"
-                >
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${sportColor(
-                      act.sportType
-                    )}`}
-                  >
-                    <Activity className="h-4 w-4" />
-                  </div>
+            filteredAndSorted.map((act) => {
+              const counts = getCounts(act.id);
+              const myReaction = getMyReaction(act.id);
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold capitalize">
-                        {act.sportType}
-                      </p>
-                      <span className="text-xs text-muted-foreground">
-                        {act.activityDate
-                          ? new Date(act.activityDate).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })
-                          : ""}
-                      </span>
+              return (
+                <div key={act.id} className="px-5 py-4 space-y-2">
+                  {/* main */}
+                  <div className="flex items-center gap-4">
+                    <div className={`h-10 w-10 flex items-center justify-center rounded-xl ${sportColor(act.sportType)}`}>
+                      <Activity className="h-4 w-4" />
                     </div>
 
-                    <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      <span>{formatDuration(act.duration)}</span>
-                      {act.distance ? <span>{act.distance.toFixed(2)} km</span> : null}
-                      <span className="font-medium text-orange-600">
-                        {Math.round(act.calories ?? 0)} kcal
-                      </span>
+                    <div className="flex-1">
+                      <p className="font-semibold capitalize">{act.sportType}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDuration(act.duration)} · {act.distance ?? 0} km
+                      </p>
                     </div>
 
-                    {act.notes && (
-                      <p className="mt-1 truncate text-xs italic text-muted-foreground">
-                        "{act.notes}"
-                      </p>
-                    )}
+                    <Badge variant="secondary">{act.sportType}</Badge>
+
+                    <button
+                      disabled={deletingId === act.id}
+                      onClick={() => handleDelete(act.id)}
+                      className="hover:text-red-500"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
 
-                  <Badge variant="secondary" className="capitalize">
-                    {act.sportType}
-                  </Badge>
+                  {/* reactions */}
+                  <div className="flex gap-3 pl-14">
+                    {QUICK_REACTIONS.map((r) => {
+                      const active = myReaction?.reactionType === r.type;
+                      const count = counts[r.type] ?? 0;
 
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(act.id)}
-                    disabled={deletingId === act.id}
-                    className="p-1.5 rounded-lg text-muted-foreground/70 hover:text-red-500 hover:bg-red-50 transition"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                      return (
+                        <div key={r.type} className="flex flex-col items-center">
+                          <button
+                            disabled={reactionLoading === `${act.id}-${r.type}`}
+                            onClick={() => handleReaction(act.id, r.type)}
+                            className={`text-lg transition ${active
+                                ? "bg-blue-100 text-blue-600 scale-110 rounded-full px-2"
+                                : "hover:scale-110"
+                              }`}
+                          >
+                            {r.emoji}
+                          </button>
+
+                          {count > 0 && (
+                            <span className="text-[10px] text-muted-foreground">
+                              {count}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              ))}
-            </div>
+              );
+            })
           )}
         </Card>
       </PageShell>

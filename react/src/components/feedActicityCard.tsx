@@ -5,12 +5,10 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
-  Heart,
 } from "lucide-react";
 
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Badge } from "./ui/badge";
 import { Card } from "./ui/card";
 
 import {
@@ -19,7 +17,6 @@ import {
   deleteComment,
   getActivityComments,
   getActivityReactions,
-  removeReaction,
   type CommentItem,
   type ReactionItem,
 } from "./../services/activityInteraction";
@@ -40,7 +37,6 @@ type StoredUser = {
   userId: number;
   name: string;
   email: string;
-  token?: string;
 };
 
 const QUICK_REACTIONS = [
@@ -69,11 +65,7 @@ function formatTime(dateString: string) {
   return new Date(dateString).toLocaleDateString();
 }
 
-export function FeedActivityCard({
-  activity,
-}: {
-  activity: FeedActivity;
-}) {
+export function FeedActivityCard({ activity }: { activity: FeedActivity }) {
   const storedUserRaw = localStorage.getItem("user");
   const currentUser: StoredUser | null = storedUserRaw
     ? JSON.parse(storedUserRaw)
@@ -91,7 +83,6 @@ export function FeedActivityCard({
   async function loadInteractions() {
     try {
       setLoadingInteractions(true);
-      setError("");
 
       const [commentsRes, reactionsRes] = await Promise.all([
         getActivityComments(activity.id),
@@ -101,11 +92,7 @@ export function FeedActivityCard({
       setComments(commentsRes.data.data ?? []);
       setReactions(reactionsRes.data.data ?? []);
     } catch (err: any) {
-      setError(
-        err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to load interactions."
-      );
+      setError("Failed to load interactions.");
     } finally {
       setLoadingInteractions(false);
     }
@@ -115,264 +102,202 @@ export function FeedActivityCard({
     loadInteractions();
   }, [activity.id]);
 
-  const reactionSummary = useMemo(() => {
-    const grouped: Record<string, number> = {};
-
+  // counts
+  const reactionCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
     reactions.forEach((r) => {
-      grouped[r.reactionType] = (grouped[r.reactionType] ?? 0) + 1;
+      counts[r.reactionType] = (counts[r.reactionType] ?? 0) + 1;
     });
-
-    return grouped;
+    return counts;
   }, [reactions]);
 
-  const myReactions = useMemo(() => {
-    return reactions.filter((r) => r.userId === currentUser?.userId);
+  // my reaction
+  const myReaction = useMemo(() => {
+    return reactions.find((r) => r.userId === currentUser?.userId) ?? null;
   }, [reactions, currentUser?.userId]);
+
+  // optimistic reaction handler
+  async function handleReactionClick(reactionType: string) {
+    if (!currentUser) return;
+
+    const previous = [...reactions]; // backup for rollback
+
+    // optimistic update
+    setReactions((prev) => {
+      const existing = prev.find(
+        (r) => r.userId === currentUser.userId
+      );
+
+      if (!existing) {
+        return [
+          ...prev,
+          {
+            id: Date.now(),
+            userId: currentUser.userId,
+            userName: currentUser.name,
+            activityId: activity.id,
+            reactionType,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+      }
+
+      if (existing.reactionType === reactionType) {
+        return prev.filter((r) => r.userId !== currentUser.userId);
+      }
+
+      return prev.map((r) =>
+        r.userId === currentUser.userId
+          ? { ...r, reactionType }
+          : r
+      );
+    });
+
+    try {
+      setReactionLoading(reactionType);
+      await addReaction(activity.id, reactionType);
+    } catch (err) {
+      // rollback if failed
+      setReactions(previous);
+      setError("Failed to react.");
+    } finally {
+      setReactionLoading(null);
+    }
+  }
 
   async function handleAddComment() {
     if (!commentText.trim()) return;
 
     try {
       setCommentSubmitting(true);
-      setError("");
 
-      await addComment(activity.id, commentText.trim());
+      await addComment(activity.id, commentText);
+
       setCommentText("");
       await loadInteractions();
       setCommentsOpen(true);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to add comment."
-      );
+    } catch {
+      setError("Failed to add comment.");
     } finally {
       setCommentSubmitting(false);
     }
   }
 
-  async function handleDeleteComment(commentId: number) {
+  async function handleDeleteComment(id: number) {
     try {
-      setError("");
-      await deleteComment(commentId);
+      await deleteComment(id);
       await loadInteractions();
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to delete comment."
-      );
-    }
-  }
-
-  async function handleAddReaction(reactionType: string) {
-    try {
-      setReactionLoading(reactionType);
-      setError("");
-      await addReaction(activity.id, reactionType);
-      await loadInteractions();
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to add reaction."
-      );
-    } finally {
-      setReactionLoading(null);
-    }
-  }
-
-  async function handleRemoveReaction(reactionId: number) {
-    try {
-      setReactionLoading(String(reactionId));
-      setError("");
-      await removeReaction(reactionId);
-      await loadInteractions();
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.errorMessage ||
-          err?.message ||
-          "Failed to remove reaction."
-      );
-    } finally {
-      setReactionLoading(null);
+    } catch {
+      setError("Failed to delete comment.");
     }
   }
 
   return (
-    <Card className="overflow-hidden border-border/60 shadow-sm">
-      <div className="flex items-start gap-3 px-5 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-primary/10 text-xs font-semibold text-primary">
+    <Card className="p-4 space-y-3">
+      {/* HEADER */}
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold">
           {initials(activity.userName)}
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">
-            <span className="text-foreground">{activity.userName}</span>
-            <span className="font-normal text-muted-foreground">
-              {" "}logged a{" "}
-            </span>
-            <span className="capitalize">{activity.sportType}</span>
-          </p>
-
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatDuration(activity.duration)}
-            {activity.distance ? ` · ${activity.distance} km` : ""}
-            {activity.calories ? ` · ${Math.round(activity.calories)} kcal` : ""}
-            {" · "}
+        <div className="flex-1">
+          <p className="text-sm font-medium">{activity.userName}</p>
+          <p className="text-xs text-muted-foreground">
             {formatTime(activity.activityDate)}
           </p>
         </div>
       </div>
 
-      <div className="border-t border-border/40 px-5 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {Object.keys(reactionSummary).length === 0 ? (
-            <span className="text-xs text-muted-foreground">
-              No reactions yet
-            </span>
-          ) : (
-            Object.entries(reactionSummary).map(([type, count]) => (
-              <Badge key={type} variant="secondary" className="text-xs capitalize">
-                {type} {count}
-              </Badge>
-            ))
-          )}
+      {/* ACTIVITY */}
+      <div>
+        <p className="text-sm">
+          <span className="capitalize font-medium">
+            {activity.sportType}
+          </span>{" "}
+          • {formatDuration(activity.duration)}
+          {activity.distance ? ` • ${activity.distance} km` : ""}
+        </p>
 
-          <span className="ml-auto text-xs text-muted-foreground">
-            {comments.length} comment{comments.length !== 1 ? "s" : ""}
-          </span>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {QUICK_REACTIONS.map((item) => (
-            <button
-              key={item.type}
-              type="button"
-              onClick={() => handleAddReaction(item.type)}
-              disabled={reactionLoading === item.type}
-              className="rounded-full border border-border bg-background px-3 py-1 text-sm transition hover:bg-muted"
-            >
-              {item.emoji}
-            </button>
-          ))}
-
-          <Button
-            type="button"
-            variant="ghost"
-            className="ml-auto h-8 gap-1 px-2 text-xs"
-            onClick={() => setCommentsOpen((prev) => !prev)}
-          >
-            <MessageCircle className="h-4 w-4" />
-            {commentsOpen ? "Hide comments" : "View comments"}
-            {commentsOpen ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-
-        {myReactions.length > 0 && (
-          <div className="mt-3 rounded-lg bg-muted/40 p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
-              Your reactions
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {myReactions.map((reaction) => (
-                <button
-                  key={reaction.id}
-                  type="button"
-                  onClick={() => handleRemoveReaction(reaction.id)}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1 text-xs transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Heart className="h-3 w-3" />
-                  {reaction.reactionType}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {commentsOpen && (
-          <div className="mt-4 space-y-4 border-t border-border/40 pt-4">
-            {loadingInteractions ? (
-              <p className="text-sm text-muted-foreground">
-                Loading comments...
-              </p>
-            ) : comments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No comments yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {comments.map((comment) => (
-                  <div
-                    key={comment.id}
-                    className="flex items-start gap-3 rounded-xl bg-muted/30 p-3"
-                  >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
-                      {initials(comment.userName)}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">{comment.userName}</p>
-                        <span className="text-xs text-muted-foreground">
-                          {formatTime(comment.createdAt)}
-                        </span>
-                      </div>
-
-                      <p className="mt-1 text-sm text-foreground">
-                        {comment.text}
-                      </p>
-                    </div>
-
-                    {comment.userId === currentUser?.userId && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteComment(comment.id)}
-                        className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex gap-2">
-              <Input
-                placeholder="Write a comment..."
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddComment();
-                  }
-                }}
-              />
-              <Button
-                type="button"
-                onClick={handleAddComment}
-                disabled={commentSubmitting || !commentText.trim()}
-                className="gap-1.5"
-              >
-                <Send className="h-4 w-4" />
-                Send
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
-            {error}
-          </div>
+        {activity.calories && (
+          <p className="text-xs text-orange-600 font-medium mt-1">
+            {Math.round(activity.calories)} kcal
+          </p>
         )}
       </div>
+
+      {/* REACTIONS */}
+      <div className="flex items-center gap-3 mt-2">
+        {QUICK_REACTIONS.map((r) => {
+          const isActive = myReaction?.reactionType === r.type;
+          const count = reactionCounts[r.type] ?? 0;
+
+          return (
+            <div key={r.type} className="flex flex-col items-center">
+              <button
+                onClick={() => handleReactionClick(r.type)}
+                disabled={reactionLoading === r.type}
+                className={`
+                  text-lg px-2 py-1 rounded-full transition-all
+                  ${
+                    isActive
+                      ? "bg-blue-100 text-blue-600 scale-110 shadow"
+                      : "hover:bg-gray-100 hover:scale-105"
+                  }
+                `}
+              >
+                {r.emoji}
+              </button>
+
+              {count > 0 && (
+                <span className="text-[10px] mt-0.5 px-1.5 py-0.5 rounded-full bg-gray-200">
+                  {count}
+                </span>
+              )}
+            </div>
+          );
+        })}
+
+        <button
+          onClick={() => setCommentsOpen((p) => !p)}
+          className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
+        >
+          <MessageCircle size={14} />
+          {comments.length}
+          {commentsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+      </div>
+
+      {/* COMMENTS */}
+      {commentsOpen && (
+        <div className="space-y-2 pt-2 border-t">
+          {comments.map((c) => (
+            <div key={c.id} className="flex justify-between text-sm">
+              <span>
+                <b>{c.userName}</b> {c.text}
+              </span>
+
+              {c.userId === currentUser?.userId && (
+                <button onClick={() => handleDeleteComment(c.id)}>
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          ))}
+
+          <div className="flex gap-2">
+            <Input
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Write a comment..."
+            />
+            <Button size="icon" onClick={handleAddComment}>
+              <Send size={14} />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </Card>
   );
 }
