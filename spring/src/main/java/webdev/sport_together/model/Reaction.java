@@ -9,7 +9,7 @@ import java.util.stream.Stream;
 
 @Entity
 @Table(name = "reactions", uniqueConstraints = {
-        @UniqueConstraint(columnNames = { "user_id", "activity_id", "reaction_type" })
+        @UniqueConstraint(columnNames = { "user_id", "activity_id" })
 })
 public class Reaction {
 

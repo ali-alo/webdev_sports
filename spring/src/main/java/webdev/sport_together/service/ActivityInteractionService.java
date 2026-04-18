@@ -153,22 +153,37 @@ public class ActivityInteractionService {
         }
 
         try {
-            var existingReaction = reactionRepository.findByUserAndActivityAndReactionType(
-                    user, activity, request.getReactionType().trim().toLowerCase())
+            String newType = request.getReactionType().trim().toLowerCase();
+
+            var existing = reactionRepository
+                    .findByUserAndActivity(user, activity)
                     .orElse(null);
 
-            if (existingReaction != null) {
-                return GenericResult.failureGeneric("You already reacted with this reaction type on this activity");
+            // CASE 1: no reaction → create
+            if (existing == null) {
+                Reaction r = new Reaction();
+                r.setUser(user);
+                r.setActivity(activity);
+                r.setReactionType(newType);
+                r.setCreatedAt(LocalDateTime.now());
+                reactionRepository.save(r);
+
+                return GenericResult.success(r.getId());
             }
 
-            Reaction reaction = new Reaction();
-            reaction.setUser(user);
-            reaction.setActivity(activity);
-            reaction.setReactionType(request.getReactionType());
-            reaction.setCreatedAt(LocalDateTime.now());
-            reactionRepository.save(reaction);
+            // CASE 2: same reaction → REMOVE (toggle off)
+            if (existing.getReactionType().equals(newType)) {
+                reactionRepository.delete(existing);
+                return GenericResult.success(existing.getId());
+            }
 
-            return GenericResult.success(reaction.getId());
+            // CASE 3: different → SWITCH
+            existing.setReactionType(newType);
+            existing.setCreatedAt(LocalDateTime.now());
+            reactionRepository.save(existing);
+
+            return GenericResult.success(existing.getId());
+
         } catch (Exception ex) {
             return GenericResult.failureGeneric(ex.getMessage());
         }
