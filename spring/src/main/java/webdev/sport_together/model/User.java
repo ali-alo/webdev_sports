@@ -50,6 +50,14 @@ public class User {
     @OneToMany(mappedBy = "receiver", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Friendship> receivedFriendships = new ArrayList<>();
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Challenge> createdChallenges = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ChallengeParticipation> challengeParticipations = new ArrayList<>();
+
     public Long getId() {
         return id;
     }
@@ -221,5 +229,13 @@ public class User {
 
     public List<Friendship> getReceivedFriendships() {
         return receivedFriendships;
+    }
+
+    public List<Challenge> getCreatedChallenges() {
+        return createdChallenges;
+    }
+
+    public List<ChallengeParticipation> getChallengeParticipations() {
+        return challengeParticipations;
     }
 }

@@ -1,5 +1,6 @@
 package webdev.sport_together.jpa;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,4 +16,9 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     List<Activity> findByUser(User user);
 
     List<Activity> findByUserInOrderByActivityDateDesc(List<User> users);
+
+    List<Activity> findByUserAndSportTypeAndActivityDateBetween(User user,
+            String sportType,
+            LocalDateTime startDate,
+            LocalDateTime endDate);
 }

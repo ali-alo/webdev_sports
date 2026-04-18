@@ -1,0 +1,33 @@
+@base_address = http://localhost:8081/api/challenges
+
+# Test user
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzY1NTE4MTQsImV4cCI6MTc3NjYzODIxNH0.eAdZKdvNMza8JoziFt2r3H0OX0_Wyp-BlsNBjnlUlBk
+
+# John user
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjU1MTkzOSwiZXhwIjoxNzc2NjM4MzM5fQ.rv_nJaq4-Jjanl0FrlJFTcJirMziRMkcgSmPjr6M_zg
+
+### Create challenge
+POST {{base_address}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Mid April Running Distance",
+  "description": "Run as much as possible this month",
+  "sportType": "running",
+  "metric": "distance",
+  "startDate": "2026-04-19",
+  "endDate": "2026-04-30"
+}
+
+### Get all challenges
+GET {{base_address}}
+Authorization: Bearer {{token}}
+
+### Join challenge with id 1
+POST {{base_address}}/1/join
+Authorization: Bearer {{token}}
+
+### Get leaderboard for challenge with id 1
+GET {{base_address}}/1/leaderboard
+Authorization: Bearer {{token}}
