@@ -1,11 +1,10 @@
 @base_address = http://localhost:8081/api/friendships
 
 # Test -- Id 3
-@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzYzNzA3OTIsImV4cCI6MTc3NjQ1NzE5Mn0.ljgvgjeAbDJlUcWaba7pUPg0FWXfX53lZlNSTMUdhBY
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzY1MDQ2NzUsImV4cCI6MTc3NjU5MTA3NX0.bD_SVYfnzPetA9g4f0j91gHNAVasPbHsIxvV5ZqHQpw
 
 # John -- Id 1
-# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjM3MDc1NiwiZXhwIjoxNzc2NDU3MTU2fQ.PZF6Un0gTsQg9QrgaZlLp4edU11hX8RfaFVPehqciUo
-
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjUwNDU5OCwiZXhwIjoxNzc2NTkwOTk4fQ.-iX4q0nzeUg9vCgZ2S6rOw3SaqrzZYNZ747Ti5YNuo0
 
 ### Send request for frienship from John to Test
 POST {{base_address}}/request
