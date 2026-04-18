@@ -2,6 +2,8 @@ package webdev.sport_together.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -27,6 +29,26 @@ public class User {
     private Double weight;
     private String fitnessLevel;
     private String personalGoal;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Activity> activities = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Comment> comments = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Reaction> reactions = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "sender", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Friendship> sentFriendships = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "receiver", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Friendship> receivedFriendships = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -179,5 +201,25 @@ public class User {
 
     public void setPersonalGoal(String personalGoal) {
         this.personalGoal = personalGoal;
+    }
+
+    public List<Activity> getActivities() {
+        return activities;
+    }
+
+    public List<Comment> getComments() {
+        return comments;
+    }
+
+    public List<Reaction> getReactions() {
+        return reactions;
+    }
+
+    public List<Friendship> getSentFriendships() {
+        return sentFriendships;
+    }
+
+    public List<Friendship> getReceivedFriendships() {
+        return receivedFriendships;
     }
 }

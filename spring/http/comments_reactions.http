@@ -1,0 +1,41 @@
+@base_address = http://localhost:8081/api/activities
+
+# Test
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzY1MDQ2NzUsImV4cCI6MTc3NjU5MTA3NX0.bD_SVYfnzPetA9g4f0j91gHNAVasPbHsIxvV5ZqHQpw
+
+# John
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjUwNDU5OCwiZXhwIjoxNzc2NTkwOTk4fQ.-iX4q0nzeUg9vCgZ2S6rOw3SaqrzZYNZ747Ti5YNuo0
+
+### Add a comment to an activity
+POST {{base_address}}/4/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "text": "Great activity! Keep up the good work!"
+}
+
+### Get all comments for an activity
+GET {{base_address}}/4/comments
+Authorization: Bearer {{token}}
+
+### Delete a comment
+DELETE {{base_address}}/comments/1
+Authorization: Bearer {{token}}
+
+### Add a reaction to an activity
+POST {{base_address}}/4/reactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reactionType": "like"
+}
+
+### Get all reactions for an activity
+GET {{base_address}}/4/reactions
+Authorization: Bearer {{token}}
+
+### Remove a reaction
+DELETE {{base_address}}/reactions/1
+Authorization: Bearer {{token}}

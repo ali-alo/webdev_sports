@@ -1,5 +1,11 @@
 @base_address = http://localhost:8081/api/activities
-@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjAzMDg4NCwiZXhwIjoxNzc2MTE3Mjg0fQ.nmfCL1BRz1VsCNfXjwSoH1m-zXYzEIanW1VZg6K8h68
+
+
+# Test
+# @token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QHRlc3QuY29tIiwidXNlcklkIjozLCJpYXQiOjE3NzY1MDQ2NzUsImV4cCI6MTc3NjU5MTA3NX0.bD_SVYfnzPetA9g4f0j91gHNAVasPbHsIxvV5ZqHQpw
+
+# John
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjUwNDU5OCwiZXhwIjoxNzc2NTkwOTk4fQ.-iX4q0nzeUg9vCgZ2S6rOw3SaqrzZYNZ747Ti5YNuo0
 
 ### Create an activity
 POST {{base_address}}
@@ -11,7 +17,7 @@ Content-Type: application/json
   "duration": 70,
   "distance": 5,
   "notes": "Outside",
-  "date": "2026-04-10T21:58:01.591Z"
+  "date": "2026-04-18T21:58:01.591Z"
 }
 
 ### Get all user's activities
@@ -19,6 +25,6 @@ GET {{base_address}}
 Authorization: Bearer {{token}}
 
 
-### Delete an activity 2
-DELETE {{base_address}}/2
+### Delete an activity 4
+DELETE {{base_address}}/4
 Authorization: Bearer {{token}}
