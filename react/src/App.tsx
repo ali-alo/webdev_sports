@@ -7,9 +7,11 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ActivitiesPage } from "./pages/ActivitiesPage";
 import { AddActivityPage } from "./pages/AddActivityPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { FriendsPage } from "./pages/FriendsPage";
+
 
 function App() {
-  
+
   return (
     <>
       <Router>
@@ -33,7 +35,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-
           <Route
             path="/activities/new"
             element={
@@ -42,12 +43,19 @@ function App() {
               </ProtectedRoute>
             }
           />
-
           <Route
             path="/profile"
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/friends"
+            element={
+              <ProtectedRoute>
+                <FriendsPage />
               </ProtectedRoute>
             }
           />

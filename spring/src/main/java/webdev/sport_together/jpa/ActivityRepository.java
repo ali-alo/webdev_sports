@@ -13,4 +13,6 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     List<Activity> findByUserOrderByActivityDateDesc(User user);
 
     List<Activity> findByUser(User user);
+
+    List<Activity> findByUserInOrderByActivityDateDesc(List<User> users);
 }
