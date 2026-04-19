@@ -8,17 +8,20 @@ public class DashboardResponse {
     private ActivityStatsResponse stats;
     private List<ActivityResponse> activities;
     private List<BadgeResponse> badges;
+    private List<ChallengeResponse> challenges;
 
     public DashboardResponse(
             UserProfileResponse profile,
             ActivityStatsResponse stats,
             List<ActivityResponse> activities,
-            List<BadgeResponse> badges
+            List<BadgeResponse> badges,
+            List<ChallengeResponse> challenges
     ) {
         this.profile = profile;
         this.stats = stats;
         this.activities = activities;
         this.badges = badges;
+        this.challenges = challenges;
     }
 
     public UserProfileResponse getProfile() {
@@ -35,5 +38,9 @@ public class DashboardResponse {
 
     public List<BadgeResponse> getBadges() {
         return badges;
+    }
+
+    public List<ChallengeResponse> getChallenges() {
+        return challenges;
     }
 }

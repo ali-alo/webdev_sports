@@ -69,8 +69,9 @@ public class ChallengeService {
     }
 
     public List<ChallengeResponse> getAllChallenges() {
-        return challengeRepository.findAllByOrderByIdDesc()
+        return challengeRepository.findAll()
                 .stream()
+                .sorted((a, b) -> b.getId().compareTo(a.getId()))
                 .map(this::toChallengeResponse)
                 .toList();
     }
@@ -187,5 +188,27 @@ public class ChallengeService {
     }
 
     private record LeaderboardRow(Long userId, String userName, Double score) {
+    }
+
+    public List<ChallengeResponse> getMyChallenges(String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+
+        return challengeParticipationRepository.findByUser(user)
+                .stream()
+                .map(ChallengeParticipation::getChallenge)
+                .map(this::toChallengeResponse)
+                .toList();
+    }
+
+    public GenericResult<ChallengeResponse> getChallenge(Long challengeId) {
+        Challenge challenge = challengeRepository.findById(challengeId)
+                .orElse(null);
+
+        if (challenge == null) {
+            return GenericResult.failureGeneric("Challenge not found");
+        }
+
+        return GenericResult.success(toChallengeResponse(challenge));
     }
 }
