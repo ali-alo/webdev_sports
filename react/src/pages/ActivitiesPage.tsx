@@ -59,6 +59,40 @@ function sportEmoji(type: string) {
   return SPORT_EMOJIS[type.toLowerCase()] ?? "🏅";
 }
 
+const WEATHER_META: Record<string, { icon: string; className: string }> = {
+  clear: { icon: "☀️", className: "bg-yellow-50 text-yellow-700 border-yellow-200" },
+  "partly cloudy": {
+    icon: "⛅",
+    className: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  fog: { icon: "🌫️", className: "bg-slate-50 text-slate-700 border-slate-200" },
+  drizzle: { icon: "🌦️", className: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  rain: { icon: "🌧️", className: "bg-blue-50 text-blue-700 border-blue-200" },
+  snow: { icon: "❄️", className: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  "rain showers": {
+    icon: "🌦️",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  "snow showers": {
+    icon: "🌨️",
+    className: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  thunderstorm: {
+    icon: "⛈️",
+    className: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  unknown: { icon: "❔", className: "bg-gray-50 text-gray-700 border-gray-200" },
+};
+
+function getWeatherMeta(condition?: string) {
+  const normalized = condition?.toLowerCase().trim() ?? "unknown";
+  return WEATHER_META[normalized] ?? WEATHER_META.unknown;
+}
+
+function formatTemperatureRange(min: number, max: number) {
+  return `${Math.round(min)}-${Math.round(max)}°C`;
+}
+
 function formatDuration(mins: number) {
   if (mins < 60) return `${mins} min`;
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
@@ -267,6 +301,7 @@ export function ActivitiesPage() {
             filteredAndSorted.map((act) => {
               const counts = getCounts(act.id);
               const myReaction = getMyReaction(act.id);
+              const weather = getWeatherMeta(act.weatherCondition);
 
               return (
                 <div key={act.id} className="px-5 py-4 space-y-2">
@@ -280,7 +315,7 @@ export function ActivitiesPage() {
                       <Activity className="h-4 w-4" />
                     </div>
 
-                    <div className="flex-1">
+                    <div>
                       <p className="font-semibold capitalize flex items-center gap-2">
                         <span>{act.sportType}</span>
                       </p>
@@ -301,10 +336,30 @@ export function ActivitiesPage() {
                         {` · ${Math.round(act.calories ?? 0)} kcal`}
                       </p>
                     </div>
+                    
+                    {
+                      act.notes ?
+                        <div className="mx-10 hidden overflow-hidden  flex-1 self-stretch items-center rounded-xl border border-border/70 bg-muted/30 px-3 md:flex">
+                          <p className="mr-2 shrink-0 text-xs text-muted-foreground">📝 Notes</p>
+                          <p className="truncate text-sm text-foreground/90" title={act.notes}>
+                            {act.notes.trim()}
+                          </p>
+                        </div>
+                      : null
+                    }
+                    
 
-                    <Badge variant="secondary">
+                    <Badge className="ms-auto" variant="secondary">
                       {sportEmoji(act.sportType)} {act.sportType}
                     </Badge>
+
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${weather.className}`}
+                      title={act.weatherCondition || "unknown"}
+                    >
+                      <span>{weather.icon}</span>
+                      <span>{formatTemperatureRange(act.minTemperature, act.maxTemperature)}</span>
+                    </span>
 
                     <button
                       disabled={deletingId === act.id}

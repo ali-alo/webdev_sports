@@ -23,9 +23,25 @@ public class Activity {
     private Double calories;
     private String notes;
     private LocalDateTime activityDate;
+    private Double minTemperature;
+    private Double maxTemperature;
+    private String weatherCondition;
 
     private static final Set<String> SPORT_TYPES = Stream.of("running",
             "cycling", "swimming", "walking", "skiing", "snowboarding", "skating", "jogging")
+            .collect(Collectors.toCollection(HashSet::new));
+
+        private static final Set<String> WEATHER_CONDITIONS = Stream.of(
+            "clear",
+            "partly cloudy",
+            "fog",
+            "drizzle",
+            "rain",
+            "snow",
+            "rain showers",
+            "snow showers",
+            "thunderstorm",
+            "unknown")
             .collect(Collectors.toCollection(HashSet::new));
 
     private static final LocalDate MIN_DATE = LocalDate.of(2020, Month.JANUARY, 1);
@@ -151,6 +167,44 @@ public class Activity {
         }
 
         this.activityDate = activityDate;
+    }
+
+    public Double getMinTemperature() {
+        return minTemperature;
+    }
+
+    public void setMinTemperature(Double minTemperature) {
+        this.minTemperature = minTemperature;
+    }
+
+    public Double getMaxTemperature() {
+        return maxTemperature;
+    }
+
+    public void setMaxTemperature(Double maxTemperature) {
+        this.maxTemperature = maxTemperature;
+    }
+
+    public String getWeatherCondition() {
+        return weatherCondition;
+    }
+
+    public void setWeatherCondition(String weatherCondition) throws Exception {
+        if (weatherCondition == null || weatherCondition.trim().isEmpty()) {
+            throw new Exception("Weather condition is required");
+        }
+
+        weatherCondition = weatherCondition.trim().toLowerCase();
+
+        if (weatherCondition.length() > 100) {
+            throw new Exception("Weather condition must be shorter than 100 characters");
+        }
+
+        if (!WEATHER_CONDITIONS.contains(weatherCondition)) {
+            throw new Exception("Invalid weather condition");
+        }
+
+        this.weatherCondition = weatherCondition;
     }
 
     public User getUser() {

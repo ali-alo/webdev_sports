@@ -10,9 +10,13 @@ public class ActivityResponse {
     private Double calories;
     private String notes;
     private LocalDateTime activityDate;
+    private Double minTemperature;
+    private Double maxTemperature;
+    private String weatherCondition;
 
     public ActivityResponse(Long id, String sportType, Integer duration, Double distance,
-                            Double calories, String notes, LocalDateTime activityDate) {
+                            Double calories, String notes, LocalDateTime activityDate,
+                            Double minTemperature, Double maxTemperature, String weatherCondition) {
         this.id = id;
         this.sportType = sportType;
         this.duration = duration;
@@ -20,6 +24,9 @@ public class ActivityResponse {
         this.calories = calories;
         this.notes = notes;
         this.activityDate = activityDate;
+        this.minTemperature = minTemperature;
+        this.maxTemperature = maxTemperature;
+        this.weatherCondition = weatherCondition;
     }
 
     public Long getId() {
@@ -48,5 +55,17 @@ public class ActivityResponse {
 
     public LocalDateTime getActivityDate() {
         return activityDate;
+    }
+
+    public Double getMinTemperature() {
+        return minTemperature;
+    }
+
+    public Double getMaxTemperature() {
+        return maxTemperature;
+    }
+
+    public String getWeatherCondition() {
+        return weatherCondition;
     }
 }

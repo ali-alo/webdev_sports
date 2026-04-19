@@ -8,6 +8,9 @@ export type ActivityItem = {
   calories?: number;
   notes?: string;
   activityDate?: string;
+  minTemperature: number;
+  maxTemperature: number;
+  weatherCondition: string;
 };
 
 export type CreateActivityPayload = {

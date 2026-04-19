@@ -23,10 +23,14 @@ public class ActivityService {
 
     private final ActivityRepository activityRepository;
     private final UserRepository userRepository;
+    private final WeatherService weatherService;
 
-    public ActivityService(ActivityRepository activityRepository, UserRepository userRepository) {
+    public ActivityService(ActivityRepository activityRepository,
+            UserRepository userRepository,
+            WeatherService weatherService) {
         this.activityRepository = activityRepository;
         this.userRepository = userRepository;
+        this.weatherService = weatherService;
     }
 
     public List<ActivityResponse> getMyActivities(String email) {
@@ -45,7 +49,10 @@ public class ActivityService {
                         activity.getDistance(),
                         activity.getCalories(),
                         activity.getNotes(),
-                        activity.getActivityDate()
+                    activity.getActivityDate(),
+                    activity.getMinTemperature(),
+                    activity.getMaxTemperature(),
+                    activity.getWeatherCondition()
                 ))
                 .toList();
     }
@@ -107,6 +114,16 @@ public class ActivityService {
             activity.setNotes(request.getNotes());
             activity.setActivityDate(Optional.ofNullable(request.getDate())
                     .orElseGet(LocalDateTime::now));
+
+            var weatherResult = weatherService.getWeatherForToulouse(activity.getActivityDate().toLocalDate());
+            if (weatherResult.isFailure()) {
+                return GenericResult.failureGeneric(weatherResult.getErrorMessage());
+            }
+
+            activity.setMinTemperature(weatherResult.getValue().getMinTemperature());
+            activity.setMaxTemperature(weatherResult.getValue().getMaxTemperature());
+            activity.setWeatherCondition(weatherResult.getValue().getCondition());
+
             activity.setCalories();
             activityRepository.save(activity);
         } catch (Exception ex) {

@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 public class Reaction {
 
     private static final Set<String> VALID_REACTIONS = Stream
-            .of("like", "love", "haha", "wow", "sad", "angry")
+            .of("like", "love", "haha", "wow", "sad")
             .collect(Collectors.toCollection(HashSet::new));
 
     @Id
