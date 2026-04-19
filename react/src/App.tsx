@@ -8,6 +8,8 @@ import { ActivitiesPage } from "./pages/ActivitiesPage";
 import { AddActivityPage } from "./pages/AddActivityPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { FriendsPage } from "./pages/FriendsPage";
+import { ChallengesPage } from "./pages/ChallengesPage";
+import { ChallengeDetailPage } from "./pages/ChallengeDetailPage";
 
 
 function App() {
@@ -56,6 +58,22 @@ function App() {
             element={
               <ProtectedRoute>
                 <FriendsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challenges"
+            element={
+              <ProtectedRoute>
+                <ChallengesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challenges/:id"
+            element={
+              <ProtectedRoute>
+                <ChallengeDetailPage />
               </ProtectedRoute>
             }
           />

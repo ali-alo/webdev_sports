@@ -1,9 +1,9 @@
 package webdev.sport_together.service;
 
 import org.springframework.stereotype.Service;
-import webdev.sport_together.dto.ActivityResponse;
 import webdev.sport_together.dto.ActivityStatsResponse;
 import webdev.sport_together.dto.BadgeResponse;
+import webdev.sport_together.dto.ChallengeResponse;
 import webdev.sport_together.dto.DashboardResponse;
 import webdev.sport_together.model.User;
 
@@ -15,13 +15,16 @@ public class DashboardService {
 
     private final UserService userService;
     private final ActivityService activityService;
+    private final ChallengeService challengeService;
 
     public DashboardService(
             UserService userService,
-            ActivityService activityService
+            ActivityService activityService,
+            ChallengeService challengeService
     ) {
         this.userService = userService;
         this.activityService = activityService;
+        this.challengeService = challengeService;
     }
 
     public DashboardResponse getDashboard(String email) {
@@ -32,7 +35,13 @@ public class DashboardService {
         var activities = activityService.getMyActivities(user);
         var badges = computeBadges(stats);
 
-        return new DashboardResponse(profile, stats, activities, badges);
+        // only joined challenges, latest 3
+        var challenges = challengeService.getMyChallenges(email)
+                .stream()
+                .limit(3)
+                .toList();
+
+        return new DashboardResponse(profile, stats, activities, badges, challenges);
     }
 
     private List<BadgeResponse> computeBadges(ActivityStatsResponse stats) {

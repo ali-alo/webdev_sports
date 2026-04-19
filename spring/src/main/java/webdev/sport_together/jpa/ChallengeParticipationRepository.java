@@ -15,4 +15,6 @@ public interface ChallengeParticipationRepository extends JpaRepository<Challeng
     Optional<ChallengeParticipation> findByChallengeAndUser(Challenge challenge, User user);
 
     List<ChallengeParticipation> findByChallenge(Challenge challenge);
+
+    List<ChallengeParticipation> findByUser(User user);
 }

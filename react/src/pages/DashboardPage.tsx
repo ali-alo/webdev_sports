@@ -74,6 +74,13 @@ type BadgeItem = {
   description: string;
 };
 
+type ChallengeItem = {
+  id: number;
+  title: string;
+  endDate?: string;
+  metric: string;
+};
+
 const SPORT_COLORS: Record<string, string> = {
   running: "bg-blue-100 text-blue-700",
   cycling: "bg-green-100 text-green-700",
@@ -143,6 +150,7 @@ export function DashboardPage() {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [stats, setStats] = useState<ActivityStats | null>(null);
   const [badges, setBadges] = useState<BadgeItem[]>([]);
+  const [challenges, setChallenges] = useState<ChallengeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [chartMetric, setChartMetric] = useState<"distance" | "calories">(
@@ -170,6 +178,7 @@ export function DashboardPage() {
           setStats(res.data.stats);
           setActivities(res.data.activities ?? []);
           setBadges(res.data.badges ?? []);
+          setChallenges(res.data.challenges ?? []);
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -182,6 +191,7 @@ export function DashboardPage() {
           setStats(null);
           setActivities([]);
           setBadges([]);
+          setChallenges([]);
         }
       } finally {
         if (!cancelled) {
@@ -467,7 +477,7 @@ export function DashboardPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Active Challenges</CardTitle>
+                <CardTitle>Challenges You Joined</CardTitle>
                 <button
                   type="button"
                   onClick={() => navigate("/challenges")}
@@ -479,8 +489,13 @@ export function DashboardPage() {
             </CardHeader>
 
             <div className="divide-y divide-border/40">
-              {[{ id: 1, title: "Monthly Running Challenge", endDate: new Date(), metric: "distance" }].map(
-                (c) => (
+              {challenges.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <Trophy className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">No active challenges yet</p>
+                </div>
+              ) : (
+                challenges.map((c) => (
                   <div
                     key={c.id}
                     className="flex cursor-pointer items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
@@ -492,7 +507,9 @@ export function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{c.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        Ends {new Date(c.endDate).toLocaleDateString()}
+                        {c.endDate
+                          ? `Ends ${new Date(c.endDate).toLocaleDateString()}`
+                          : "No end date"}
                       </p>
                     </div>
 
@@ -500,7 +517,7 @@ export function DashboardPage() {
                       {c.metric}
                     </Badge>
                   </div>
-                )
+                ))
               )}
             </div>
           </Card>

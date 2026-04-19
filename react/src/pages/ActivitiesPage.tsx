@@ -40,8 +40,23 @@ const SPORT_COLORS: Record<string, string> = {
   jogging: "bg-orange-100 text-orange-700",
 };
 
+const SPORT_EMOJIS: Record<string, string> = {
+  running: "🏃",
+  cycling: "🚴",
+  swimming: "🏊",
+  walking: "🚶",
+  skiing: "⛷️",
+  snowboarding: "🏂",
+  skating: "⛸️",
+  jogging: "🏃‍♂️",
+};
+
 function sportColor(type: string) {
   return SPORT_COLORS[type.toLowerCase()] ?? "bg-gray-100 text-gray-700";
+}
+
+function sportEmoji(type: string) {
+  return SPORT_EMOJIS[type.toLowerCase()] ?? "🏅";
 }
 
 function formatDuration(mins: number) {
@@ -151,7 +166,7 @@ export function ActivitiesPage() {
     const existing = current.find((r) => r.userId === currentUser?.userId);
 
     try {
-      setReactionLoading(type);
+      setReactionLoading(`${activityId}-${type}`);
 
       if (!existing) {
         await addReaction(activityId, type);
@@ -209,14 +224,24 @@ export function ActivitiesPage() {
           </div>
 
           <div className="flex gap-3 flex-wrap">
-            <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="h-9 w-40 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            >
               <option value="all">All</option>
               {sportTypes.map((t) => (
-                <option key={t}>{t}</option>
+                <option key={t} value={t}>
+                  {sportEmoji(t)} {t}
+                </option>
               ))}
             </select>
 
-            <select value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
+            <select
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as SortKey)}
+              className="h-9 w-44 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            >
               <option value="date">Date</option>
               <option value="duration">Duration</option>
               <option value="distance">Distance</option>
@@ -247,18 +272,39 @@ export function ActivitiesPage() {
                 <div key={act.id} className="px-5 py-4 space-y-2">
                   {/* main */}
                   <div className="flex items-center gap-4">
-                    <div className={`h-10 w-10 flex items-center justify-center rounded-xl ${sportColor(act.sportType)}`}>
+                    <div
+                      className={`h-10 w-10 flex items-center justify-center rounded-xl ${sportColor(
+                        act.sportType
+                      )}`}
+                    >
                       <Activity className="h-4 w-4" />
                     </div>
 
                     <div className="flex-1">
-                      <p className="font-semibold capitalize">{act.sportType}</p>
+                      <p className="font-semibold capitalize flex items-center gap-2">
+                        <span>{act.sportType}</span>
+                      </p>
+
                       <p className="text-xs text-muted-foreground">
-                        {formatDuration(act.duration)} · {act.distance ?? 0} km
+                        {act.activityDate
+                          ? new Date(act.activityDate).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })
+                          : "No date"}
+                      </p>
+
+                      <p className="text-xs text-muted-foreground">
+                        {formatDuration(act.duration)}
+                        {act.distance ? ` · ${act.distance} km` : ""}
+                        {` · ${Math.round(act.calories ?? 0)} kcal`}
                       </p>
                     </div>
 
-                    <Badge variant="secondary">{act.sportType}</Badge>
+                    <Badge variant="secondary">
+                      {sportEmoji(act.sportType)} {act.sportType}
+                    </Badge>
 
                     <button
                       disabled={deletingId === act.id}
@@ -280,10 +326,11 @@ export function ActivitiesPage() {
                           <button
                             disabled={reactionLoading === `${act.id}-${r.type}`}
                             onClick={() => handleReaction(act.id, r.type)}
-                            className={`text-lg transition ${active
+                            className={`text-lg transition ${
+                              active
                                 ? "bg-blue-100 text-blue-600 scale-110 rounded-full px-2"
                                 : "hover:scale-110"
-                              }`}
+                            }`}
                           >
                             {r.emoji}
                           </button>

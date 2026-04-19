@@ -69,4 +69,23 @@ public class ChallengeController {
                         .body(new GetEndpointResult<>(false, null, result.getErrorMessage()))
                 : ResponseEntity.ok(new GetEndpointResult<>(true, result.getValue(), ""));
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<GetEndpointResult<List<ChallengeResponse>>> getMyChallenges(
+            Authentication authentication) {
+        var email = authentication.getName();
+        var challenges = challengeService.getMyChallenges(email);
+        return ResponseEntity.ok(new GetEndpointResult<>(true, challenges, ""));
+    }
+
+    @GetMapping("/{challengeId}")
+    public ResponseEntity<GetEndpointResult<ChallengeResponse>> getChallenge(
+            @PathVariable Long challengeId) {
+        var result = challengeService.getChallenge(challengeId);
+
+        return result.isFailure()
+                ? ResponseEntity.badRequest()
+                        .body(new GetEndpointResult<>(false, null, result.getErrorMessage()))
+                : ResponseEntity.ok(new GetEndpointResult<>(true, result.getValue(), ""));
+    }
 }
