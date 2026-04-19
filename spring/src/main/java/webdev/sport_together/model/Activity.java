@@ -24,7 +24,7 @@ public class Activity {
     private String notes;
     private LocalDateTime activityDate;
 
-    private final Set<String> SPORT_TYPES = Stream.of("running",
+    private static final Set<String> SPORT_TYPES = Stream.of("running",
             "cycling", "swimming", "walking", "skiing", "snowboarding", "skating", "jogging")
             .collect(Collectors.toCollection(HashSet::new));
 
