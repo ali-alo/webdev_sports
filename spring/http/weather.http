@@ -1,0 +1,8 @@
+@base_address = http://localhost:8081/api/weather
+
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huM0BnbWFpbC5jb20iLCJ1c2VySWQiOjEsImlhdCI6MTc3NjU1MTkzOSwiZXhwIjoxNzc2NjM4MzM5fQ.rv_nJaq4-Jjanl0FrlJFTcJirMziRMkcgSmPjr6M_zg
+
+### Get today's weather for Toulouse
+GET {{base_address}}/today
+Authorization: Bearer {{token}}
+Accept: application/json
